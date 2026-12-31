@@ -1,4 +1,4 @@
-export type GameId = 'revolver' | 'bottle' | 'omikuji' | 'defuse';
+export type GameId = 'revolver' | 'pour' | 'omikuji' | 'defuse';
 export type PlayMode = 'fate' | 'dare';
 export type IntensityId = 'chill' | 'standard' | 'wild';
 export type MutationId = 'surge' | 'cooldown' | 'double_pour' | 'all_cheers';
@@ -101,11 +101,25 @@ export const GAMES: GameMeta[] = [
     subtitle: '划动甩轮 · 棘轮60°进位',
     tagline: '真机械轮盘',
     fateHint: '扣动扳机进位一格',
-    dareHint: '可连扣或压弹重洗',
+    dareHint: '安全后敢不敢连扣',
     assetPath: assetUrl('assets/brass-revolver.webp'),
     stageBgPath: assetUrl('assets/stage-revolver-bg.webp'),
     accentColor: '#e5b85c',
     isDiscretePhysical: true,
+  },
+  {
+    id: 'pour',
+    name: '满杯溢酒',
+    shortName: '倒酒',
+    stampKanji: '溢',
+    subtitle: '表面张力 · 谁漏谁干杯',
+    tagline: '谁漏谁输',
+    fateHint: '点一下倒进一口酒',
+    dareHint: '按住狂倒 · 留绝命满杯给下家',
+    assetPath: assetUrl('assets/pour-sake-icon.webp'),
+    stageBgPath: assetUrl('assets/stage-pour-bg.webp'),
+    accentColor: '#f4a938',
+    isDiscretePhysical: false,
   },
   {
     id: 'omikuji',
@@ -115,7 +129,7 @@ export const GAMES: GameMeta[] = [
     subtitle: '慢拉竹签 · 尾端揭生死',
     tagline: '手指慢抽',
     fateHint: '上拉抽出一根竹签',
-    dareHint: '可连抽或暗插红签',
+    dareHint: '安全后敢不敢再抽一根',
     assetPath: assetUrl('assets/omikuji-shaker.webp'),
     stageBgPath: assetUrl('assets/stage-omikuji-bg.webp'),
     accentColor: '#e65a37',
@@ -126,28 +140,14 @@ export const GAMES: GameMeta[] = [
     name: '昭和拆弹线',
     shortName: '剪线',
     stampKanji: '断',
-    subtitle: '横划剪线 · 火花断落',
+    subtitle: '宽距横排 · 划断导线',
     tagline: '划屏剪导线',
-    fateHint: '横划剪断一根导线',
+    fateHint: '点选或划断一根导线',
     dareHint: '安全后敢不敢连剪',
     assetPath: assetUrl('assets/defuse-timer-box.webp'),
     stageBgPath: assetUrl('assets/stage-defuse-bg.webp'),
     accentColor: '#5ec4c8',
     isDiscretePhysical: true,
-  },
-  {
-    id: 'bottle',
-    name: '高压清酒瓶',
-    shortName: '爆瓶',
-    stampKanji: '圧',
-    subtitle: '长按憋压 · 木塞滑出喷爆',
-    tagline: '按越久越爆',
-    fateHint: '点一下注入气压',
-    dareHint: '按住憋压 · 松手甩锅',
-    assetPath: assetUrl('assets/sake-bottle.webp'),
-    stageBgPath: assetUrl('assets/stage-bottle-bg.webp'),
-    accentColor: '#f29f38',
-    isDiscretePhysical: false,
   },
 ];
 

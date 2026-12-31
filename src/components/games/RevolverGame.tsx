@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { assetUrl, type PlayMode } from '../../config/gameConfig';
 import { audioHaptics } from '../../engine/audioHaptics';
 import {
-  canAddPhysicalHazard,
   getNextRevolverChamber,
   type DiscretePoolState,
 } from '../../engine/discretePoolEngine';
@@ -14,12 +13,11 @@ interface RevolverGameProps {
   roundSerial: number;
   onFinishSpin: () => void;
   onCommitShot: (slotIndex: number, isGreed: boolean) => boolean;
-  onSabotageAddBullet: () => void;
   onPassTurn: () => void;
   onMuzzleSpark: (isBoom: boolean) => void;
 }
 
-type MechPhase = 'idle' | 'spinning' | 'indexing' | 'cocking' | 'striking' | 'loading';
+type MechPhase = 'idle' | 'spinning' | 'indexing' | 'cocking' | 'striking';
 
 // 6 physical chambers in image coordinates (counter-clockwise so +60deg CW wheel rotation advances slot 0 -> 1 -> 2 -> 3 -> 4 -> 5 into exact 12 o'clock!)
 const SLOT_IMAGE_COORDS = [0, 1, 2, 3, 4, 5].map((slotIdx) => {
@@ -39,7 +37,6 @@ export function RevolverGame({
   roundSerial,
   onFinishSpin,
   onCommitShot,
-  onSabotageAddBullet,
   onPassTurn,
   onMuzzleSpark,
 }: RevolverGameProps) {
@@ -49,7 +46,6 @@ export function RevolverGame({
   const [mechPhase, setMechPhase] = useState<MechPhase>('idle');
   const [smokeAtTop, setSmokeAtTop] = useState(false);
   const [muzzleFlash, setMuzzleFlash] = useState(false);
-  const [droppingShell, setDroppingShell] = useState(false);
 
   const wheelDegRef = useRef(30);
   wheelDegRef.current = wheelDeg;
@@ -72,7 +68,6 @@ export function RevolverGame({
     setUseSmoothIndex(false);
     setSmokeAtTop(false);
     setMuzzleFlash(false);
-    setDroppingShell(false);
     const startDeg = 30 + pool.activeSlotIndex * 60;
     setWheelDeg(startDeg);
     wheelDegRef.current = startDeg;
@@ -90,7 +85,7 @@ export function RevolverGame({
    * smoothly decelerating and locking onto exact 60° mechanical detent!
    */
   const runPhysicsSpin = (initialImpulse = 1050, onLanded?: () => void) => {
-    if (mechPhase !== 'idle' && mechPhase !== 'loading') return;
+    if (mechPhase !== 'idle') return;
     clearAllTimers();
     setUseSmoothIndex(false);
     setMechPhase('spinning');
@@ -214,20 +209,6 @@ export function RevolverGame({
     }, 175);
   };
 
-  const handleLoadExtraBullet = () => {
-    if (mechPhase !== 'idle' || !canAddPhysicalHazard(pool)) return;
-    setMechPhase('loading');
-    setDroppingShell(true);
-    audioHaptics.playRevolverLoadShell();
-
-    schedule(() => {
-      setDroppingShell(false);
-      runPhysicsSpin(1380, () => {
-        onSabotageAddBullet();
-      });
-    }, 340);
-  };
-
   const handleWheelPointerDown = (e: React.PointerEvent) => {
     swipeStartRef.current = { x: e.clientX, y: e.clientY, time: performance.now() };
   };
@@ -256,7 +237,6 @@ export function RevolverGame({
   };
 
   const busy = mechPhase !== 'idle';
-  const canSabotage = mode === 'dare' && pool.phase === 'awaiting_pass' && canAddPhysicalHazard(pool);
 
   return (
     <>
@@ -295,13 +275,6 @@ export function RevolverGame({
             {/* Firing Pin Smoke / Muzzle Flash at exact 12 o'clock chamber */}
             {smokeAtTop && <div className="chamber-smoke-puff" aria-hidden="true" />}
             {muzzleFlash && <div className="chamber-muzzle-blast" aria-hidden="true" />}
-
-            {/* Animated Dropping Brass Cartridge when adding a bullet */}
-            {droppingShell && (
-              <div className="shell-drop-fx" aria-hidden="true">
-                <span className="shell-brass-body" />
-              </div>
-            )}
 
             <div className="revolver-bezel" aria-hidden="true" />
 
@@ -376,34 +349,24 @@ export function RevolverGame({
             {mechPhase === 'spinning' ? '洗仓中...' : '甩轮洗仓!!'}
           </button>
         ) : mode === 'dare' && pool.phase === 'awaiting_pass' ? (
-          <div className="dare-tri-row">
+          <>
             <button
               type="button"
-              className="arcade-btn arcade-btn-pass compact"
+              className="arcade-btn arcade-btn-pass"
               disabled={busy}
               onClick={onPassTurn}
             >
-              交棒!
+              收枪交棒!
             </button>
             <button
               type="button"
-              className="arcade-btn arcade-btn-greed compact"
+              className="arcade-btn arcade-btn-greed"
               disabled={busy}
               onClick={() => pullTrigger(true)}
             >
-              连扣!!
+              连扣加码!!
             </button>
-            {canSabotage && (
-              <button
-                type="button"
-                className="arcade-btn arcade-btn-sabotage compact"
-                disabled={busy}
-                onClick={handleLoadExtraBullet}
-              >
-                +1弹洗仓!
-              </button>
-            )}
-          </div>
+          </>
         ) : (
           <button
             type="button"

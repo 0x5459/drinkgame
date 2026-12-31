@@ -67,7 +67,7 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   report: createEmptyReport(),
 };
 
-const VALID_GAMES: GameId[] = ['revolver', 'bottle', 'omikuji', 'defuse'];
+const VALID_GAMES: GameId[] = ['revolver', 'pour', 'omikuji', 'defuse'];
 
 export function loadAppState(): PersistedAppState {
   if (typeof window === 'undefined') return DEFAULT_APP_STATE;

@@ -11,7 +11,6 @@ import {
 } from './config/gameConfig';
 import { audioHaptics } from './engine/audioHaptics';
 import {
-  addPhysicalHazardAndPass,
   createDiscretePoolState,
   passDiscreteTurn,
   resolveDiscretePick,
@@ -47,9 +46,9 @@ import {
   type ParticleCanvasHandle,
 } from './components/ParticleCanvas';
 import { StampMenuDrawer } from './components/StampMenuDrawer';
-import { BottleGame } from './components/games/BottleGame';
 import { DefuseGame } from './components/games/DefuseGame';
 import { OmikujiGame } from './components/games/OmikujiGame';
+import { PourGame } from './components/games/PourGame';
 import { RevolverGame } from './components/games/RevolverGame';
 
 function isDiscreteGame(id: GameId): id is DiscreteGameKind {
@@ -188,25 +187,25 @@ export function App() {
         triggerShake('shake-heavy');
         setHitstopFlash(true);
         window.setTimeout(() => setHitstopFlash(false), 320);
-        particleRef.current?.burst('boom', 0.5, 0.48);
-        flashCallout('爆瓶!!', 'boom', '干杯时刻!!', 650);
+        particleRef.current?.burst('boom', 0.5, 0.52);
+        flashCallout('漏了!!', 'boom', '酒液决堤 · 干杯!!', 680);
         recordBoomToReport(boom, outcome.state.highestSurvivedProb, outcome.state.safeStreak);
         return true;
       }
 
       if (kind === 'holdTick') {
         audioHaptics.playHoldChargeTick(outcome.state.currentProbability);
-        particleRef.current?.burst('greed', 0.5, 0.44);
+        particleRef.current?.burst('foam', 0.48, 0.48);
         triggerShake('shake-light');
       } else {
-        audioHaptics.playSafeAction('bottle', outcome.state.currentProbability);
+        audioHaptics.playSafeAction('pour', outcome.state.currentProbability);
         audioHaptics.playSafeRelief(outcome.checkedProbability);
         const burstType: BurstKind = outcome.triggeredMutation
           ? outcome.triggeredMutation.tone === 'cool'
             ? 'cooldown'
             : 'greed'
           : 'foam';
-        particleRef.current?.burst(burstType, 0.5, 0.48);
+        particleRef.current?.burst(burstType, 0.48, 0.48);
         if (outcome.checkedProbability >= 0.38 || outcome.state.greedPressesInTurn > 0) {
           triggerShake('shake-light');
         }
@@ -229,13 +228,13 @@ export function App() {
       } else if (kind === 'tap') {
         const pct = Math.round(outcome.checkedProbability * 100);
         if (outcome.state.greedPressesInTurn > 0) {
-          flashCallout('加压稳!!', 'greed', '下家接招 · 气压飙升!', 820);
+          flashCallout('极限稳住!!', 'greed', '液面高出杯口 · 下家接招!', 840);
         } else if (pct >= 55) {
-          flashCallout('神躲!!', 'gold', prefs.blindMode ? '盲压绝境生还!' : `顶住 ${pct}%!`, 900);
+          flashCallout('神稳!!', 'gold', prefs.blindMode ? '表面张力奇迹!' : `顶住 ${pct}% 没漏!`, 900);
         } else if (pct >= 30) {
-          flashCallout('险过!!', 'safe', prefs.blindMode ? '没爆!' : `躲过 ${pct}%!`, 720);
+          flashCallout('险稳!!', 'safe', prefs.blindMode ? '颤抖没漏!' : `稳住 ${pct}%!`, 720);
         } else {
-          flashCallout('稳!!', 'safe', undefined, 580);
+          flashCallout('没漏!!', 'safe', undefined, 580);
         }
       }
       return false;
@@ -330,24 +329,6 @@ export function App() {
     setDiscretePool((prev) => spinDiscretePool(prev));
     flashCallout('锁仓完毕!!', 'gold', '轮到第 1 位扣扳机', 780);
   }, [flashCallout]);
-
-  const handleDiscreteSabotage = useCallback(
-    (kind: DiscreteGameKind) => {
-      setDiscretePool((prev) => {
-        const next = addPhysicalHazardAndPass(prev);
-        particleRef.current?.burst('greed', 0.5, 0.45);
-        triggerShake('shake-light');
-        flashCallout(
-          kind === 'revolver' ? '加压1弹!!' : '暗插红签!!',
-          'danger',
-          `现藏 ${next.liveCount} 雷 · 倍率升级 · 下家接招!`,
-          1150
-        );
-        return next;
-      });
-    },
-    [flashCallout, triggerShake]
-  );
 
   const handlePassAnyTurn = useCallback(() => {
     if (isResolving) return;
@@ -651,11 +632,30 @@ export function App() {
                 onCommitShot={(slotIdx, isGreed) =>
                   commitDiscretePick(slotIdx, isGreed, 'muzzle', 0.5, 0.38)
                 }
-                onSabotageAddBullet={() => handleDiscreteSabotage('revolver')}
                 onPassTurn={handlePassAnyTurn}
                 onMuzzleSpark={(isBoom) =>
                   particleRef.current?.burst(isBoom ? 'boom' : 'muzzle', 0.5, 0.36)
                 }
+              />
+            )}
+
+            {prefs.activeGame === 'pour' && (
+              <PourGame
+                round={bottleRound}
+                mode={prefs.mode}
+                blindMode={prefs.blindMode}
+                isResolving={isResolving}
+                roundSerial={roundSerial}
+                onTriggerTapWithSuspense={(isGreed) => runBottleTapWithSuspense(isGreed)}
+                onTriggerHoldBaseInstant={() => {
+                  const out = triggerAction(bottleRef.current, { isGreed: false });
+                  return commitBottleOutcome(out, 'tap');
+                }}
+                onTriggerHoldTick={() => {
+                  const out = triggerBottleHoldTick(bottleRef.current);
+                  return commitBottleOutcome(out, 'holdTick');
+                }}
+                onPassTurn={handlePassAnyTurn}
               />
             )}
 
@@ -668,7 +668,6 @@ export function App() {
                 onCommitStick={(slotIdx, isGreed) =>
                   commitDiscretePick(slotIdx, isGreed, 'safe', 0.5, 0.42)
                 }
-                onSabotageInsertRed={() => handleDiscreteSabotage('omikuji')}
                 onPassTurn={handlePassAnyTurn}
               />
             )}
@@ -682,25 +681,6 @@ export function App() {
                 onCommitCut={(slotIdx, isGreed, nx, ny) =>
                   commitDiscretePick(slotIdx, isGreed, 'muzzle', nx, ny)
                 }
-                onPassTurn={handlePassAnyTurn}
-              />
-            )}
-
-            {prefs.activeGame === 'bottle' && (
-              <BottleGame
-                round={bottleRound}
-                mode={prefs.mode}
-                blindMode={prefs.blindMode}
-                isResolving={isResolving}
-                onTriggerTapWithSuspense={(isGreed) => runBottleTapWithSuspense(isGreed)}
-                onTriggerHoldBaseInstant={() => {
-                  const out = triggerAction(bottleRef.current, { isGreed: false });
-                  return commitBottleOutcome(out, 'tap');
-                }}
-                onTriggerHoldTick={() => {
-                  const out = triggerBottleHoldTick(bottleRef.current);
-                  return commitBottleOutcome(out, 'holdTick');
-                }}
                 onPassTurn={handlePassAnyTurn}
               />
             )}

@@ -61,7 +61,7 @@ describe('Dynamic Probability Engine — Unit & Edge Cases', () => {
     const res = triggerAction(state, { isGreed: true, allowMutation: false }, boomRng);
     expect(res.boomed).toBe(true);
     expect(res.state.lastBoom?.wasGreedSelfBoom).toBe(true);
-    expect(res.state.lastBoom?.headline).toBe('贪心自爆！');
+    expect(res.state.lastBoom?.headline).toBe('贪倒溢杯！');
   });
 
   it('handles continuous bottle hold ticks safely and can explode mid-hold', () => {

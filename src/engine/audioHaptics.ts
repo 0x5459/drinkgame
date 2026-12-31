@@ -60,8 +60,8 @@ class AudioHapticsEngine {
     if (!ctx) return;
 
     switch (gameId) {
-      case 'bottle':
-        this.synthBottlePump(ctx, intensity);
+      case 'pour':
+        this.synthLiquidPour(ctx, intensity);
         break;
       case 'revolver':
         this.playRevolverDrySnap(intensity);
@@ -252,39 +252,10 @@ class AudioHapticsEngine {
 
   public playHoldChargeTick(prob: number) {
     const intensity = Math.min(1, Math.max(0, prob));
-    this.vibrate([12, 24, 18]);
+    this.vibrate([10, 22, 14]);
     const ctx = this.ensureContext();
     if (!ctx) return;
-    const now = ctx.currentTime;
-
-    // Fizzy gas hiss
-    if (this.noiseBuffer) {
-      const noise = ctx.createBufferSource();
-      noise.buffer = this.noiseBuffer;
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'bandpass';
-      filter.frequency.setValueAtTime(1600 + intensity * 2400, now);
-      filter.Q.value = 2.6;
-      const gain = ctx.createGain();
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.08 + intensity * 0.08, now + 0.03);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-      noise.connect(filter).connect(gain).connect(ctx.destination);
-      noise.start(now);
-      noise.stop(now + 0.17);
-    }
-
-    // Rising tension ping
-    const osc = ctx.createOscillator();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(240 + intensity * 380, now);
-    osc.frequency.exponentialRampToValueAtTime(340 + intensity * 520, now + 0.12);
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.09, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
-    osc.connect(gain).connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.14);
+    this.synthLiquidPour(ctx, intensity);
   }
 
   public playAmbientHeartbeat(prob: number) {
@@ -440,34 +411,40 @@ class AudioHapticsEngine {
     });
   }
 
-  private synthBottlePump(ctx: AudioContext, intensity: number) {
+  /** Authentic pouring liquid glug + rising glass air-column resonance! */
+  private synthLiquidPour(ctx: AudioContext, intensity: number) {
     const now = ctx.currentTime;
-    // Bubble fizz
+    // Soft liquid trickle noise
     if (this.noiseBuffer) {
       const noise = ctx.createBufferSource();
       noise.buffer = this.noiseBuffer;
       const filter = ctx.createBiquadFilter();
-      filter.type = 'highpass';
-      filter.frequency.setValueAtTime(1800 + intensity * 1500, now);
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(1200 + intensity * 1800, now);
+      filter.Q.value = 2.4;
       const gain = ctx.createGain();
-      gain.gain.setValueAtTime(0.12, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.11, now + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
       noise.connect(filter).connect(gain).connect(ctx.destination);
       noise.start(now);
-      noise.stop(now + 0.15);
+      noise.stop(now + 0.22);
     }
-    // Hollow glass thump rising in pitch with pressure
-    const osc = ctx.createOscillator();
-    osc.type = 'sine';
-    const startFreq = 190 + intensity * 240;
-    osc.frequency.setValueAtTime(startFreq, now);
-    osc.frequency.exponentialRampToValueAtTime(startFreq * 1.48, now + 0.11);
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.22, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-    osc.connect(gain).connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.15);
+    // Twin rising bubble-glug resonant tones (pitch rises cleanly as glass fills to brim!)
+    [0, 0.075].forEach((offset, idx) => {
+      const t = now + offset;
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      const baseFreq = 340 + intensity * 480 + idx * 95;
+      osc.frequency.setValueAtTime(baseFreq, t);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.42, t + 0.07);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.18, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.085);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.09);
+    });
   }
 
   private synthHeartbeatPair(ctx: AudioContext, intensity: number, volume: number) {

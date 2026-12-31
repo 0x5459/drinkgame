@@ -13,18 +13,23 @@ interface DefuseGameProps {
 }
 
 const WIRE_PALETTE = [
-  { name: '朱红', main: '#df4129', stripe: '#ffb18a' },
-  { name: '琥珀', main: '#e6a034', stripe: '#fff0b8' },
-  { name: '青瓷', main: '#4aaeb3', stripe: '#b9f3f5' },
+  { name: '朱红', main: '#e24429', stripe: '#ffb691' },
+  { name: '琥珀', main: '#eba234', stripe: '#fff0b8' },
+  { name: '青瓷', main: '#42b3b8', stripe: '#bff6f8' },
   { name: '象牙', main: '#e8dbc2', stripe: '#ffffff' },
-  { name: '靛青', main: '#3c6ba8', stripe: '#a3ccf5' },
-  { name: '松绿', main: '#5b9e59', stripe: '#c1f0be' },
-  { name: '绛紫', main: '#9b4a78', stripe: '#f0b8d7' },
-  { name: '焦糖', main: '#b86832', stripe: '#f5cb9d' },
-  { name: '炭灰', main: '#7d7a74', stripe: '#d4cfc7' },
-  { name: '明金', main: '#e3c439', stripe: '#fff8bd' },
+  { name: '靛青', main: '#4274b5', stripe: '#a9d2fa' },
+  { name: '松绿', main: '#5aa658', stripe: '#c5f5c2' },
+  { name: '绛紫', main: '#a84f82', stripe: '#f5c0df' },
+  { name: '焦糖', main: '#c47135', stripe: '#f8d0a3' },
+  { name: '银灰', main: '#8a867f', stripe: '#dfd9d0' },
+  { name: '明金', main: '#e6c83b', stripe: '#fff9c4' },
 ];
 
+/**
+ * Wide-spaced HORIZONTAL braided cables stacked vertically across generous mobile height
+ * (~44-58px vertical spacing per wire!) so tipsy fingers NEVER accidentally brush neighboring wires!
+ * Swipe vertically across any wire — or tap the wire directly — to snip it cleanly!
+ */
 export function DefuseGame({
   pool,
   mode,
@@ -34,7 +39,12 @@ export function DefuseGame({
   onPassTurn,
 }: DefuseGameProps) {
   const [cuttingIdx, setCuttingIdx] = useState<number | null>(null);
-  const [slashTrail, setSlashTrail] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(null);
+  const [slashTrail, setSlashTrail] = useState<{
+    x1: number;
+    y1: number;
+    x2: number;
+    y2: number;
+  } | null>(null);
   const [arcBolt, setArcBolt] = useState(false);
 
   const wireStageRef = useRef<HTMLDivElement | null>(null);
@@ -52,24 +62,28 @@ export function DefuseGame({
     };
   }, [roundSerial]);
 
+  const svgH = 290;
   const wires = useMemo(() => {
     const n = pool.totalSlots;
+    const topPad = 24;
+    const botPad = 24;
+    const usable = svgH - topPad - botPad;
     return Array.from({ length: n }, (_, i) => {
       const frac = n === 1 ? 0.5 : i / (n - 1);
-      // Evenly spread across SVG viewBox width 320 (from x=38 to x=282)
-      const xTop = 38 + frac * 244;
-      const xBot = 46 + frac * 228;
-      // Organic slightly bowed vintage woven wire curve
-      const bow = (i % 2 === 0 ? -1 : 1) * (10 + (i % 3) * 4);
-      const cx = (xTop + xBot) / 2 + bow;
+      const y = topPad + frac * usable;
+      // Gentle organic slack sag downward
+      const sag = 6 + (i % 2) * 5;
       const palette = WIRE_PALETTE[i % WIRE_PALETTE.length];
-      return { index: i, xTop, xBot, cx, palette };
+      return { index: i, y, sag, palette };
     });
   }, [pool.totalSlots]);
 
   const busy = cuttingIdx !== null;
 
-  const snipWire = (slotIdx: number, slashVisual?: { x1: number; y1: number; x2: number; y2: number }) => {
+  const snipWire = (
+    slotIdx: number,
+    slashVisual?: { x1: number; y1: number; x2: number; y2: number }
+  ) => {
     if (busy || pool.phase === 'boom') return;
     const status = pool.slots[slotIdx];
     if (status !== 'intact_safe' && status !== 'intact_boom') return;
@@ -82,25 +96,21 @@ export function DefuseGame({
     if (slashVisual) {
       setSlashTrail(slashVisual);
     } else if (w) {
-      setSlashTrail({ x1: w.cx - 32, y1: 112, x2: w.cx + 32, y2: 126 });
+      setSlashTrail({ x1: 158, y1: w.y - 24, x2: 174, y2: w.y + 28 });
     }
     audioHaptics.playWireSnip(isBoom);
 
-    if (isBoom) {
-      setArcBolt(true);
-    }
+    if (isBoom) setArcBolt(true);
 
-    const normX = w ? w.cx / 320 : 0.5;
-    const normY = 0.56;
-
+    const normY = w ? 0.36 + (w.y / svgH) * 0.38 : 0.55;
     timerRef.current = window.setTimeout(() => {
       setSlashTrail(null);
-      onCommitCut(slotIdx, isGreed, normX, normY);
+      onCommitCut(slotIdx, isGreed, 0.5, normY);
       setCuttingIdx(null);
       if (isBoom) {
         window.setTimeout(() => setArcBolt(false), 450);
       }
-    }, isBoom ? 260 : 180);
+    }, isBoom ? 260 : 175);
   };
 
   const handleBoardPointerDown = (e: React.PointerEvent) => {
@@ -108,8 +118,8 @@ export function DefuseGame({
     const rect = wireStageRef.current?.getBoundingClientRect();
     if (!rect) return;
     swipeStartRef.current = {
-      x: ((e.clientX - rect.left) / rect.width) * 320,
-      y: ((e.clientY - rect.top) / rect.height) * 230,
+      x: ((e.clientX - rect.left) / rect.width) * 330,
+      y: ((e.clientY - rect.top) / rect.height) * svgH,
     };
     swipeCutDoneRef.current = false;
   };
@@ -118,21 +128,22 @@ export function DefuseGame({
     if (!swipeStartRef.current || swipeCutDoneRef.current || busy || pool.phase === 'boom') return;
     const rect = wireStageRef.current?.getBoundingClientRect();
     if (!rect) return;
-    const curX = ((e.clientX - rect.left) / rect.width) * 320;
-    const curY = ((e.clientY - rect.top) / rect.height) * 230;
+    const curX = ((e.clientX - rect.left) / rect.width) * 330;
+    const curY = ((e.clientY - rect.top) / rect.height) * svgH;
     const prev = swipeStartRef.current;
-    const dist = Math.hypot(curX - prev.x, curY - prev.y);
+    const dy = Math.abs(curY - prev.y);
 
-    if (dist > 16 && curY > 28 && curY < 205) {
-      // Check if swipe crossed any intact wire horizontally!
-      const minX = Math.min(prev.x, curX);
-      const maxX = Math.max(prev.x, curX);
+    // Swipe vertically across any horizontal cable (inside middle active zone x: 55..275)
+    if (dy > 14 && curX > 45 && curX < 285) {
+      const minY = Math.min(prev.y, curY);
+      const maxY = Math.max(prev.y, curY);
       const crossed = wires.find((w) => {
         const st = pool.slots[w.index];
+        const midY = w.y + w.sag * 0.5;
         return (
           (st === 'intact_safe' || st === 'intact_boom') &&
-          w.cx >= minX - 6 &&
-          w.cx <= maxX + 6
+          midY >= minY - 4 &&
+          midY <= maxY + 4
         );
       });
       if (crossed) {
@@ -159,8 +170,12 @@ export function DefuseGame({
     <>
       <div className="playfield">
         <div className="defuse-arena">
-          {/* Vintage Showa Riveted Brass & Iron Timer Housing */}
-          <div className={`timer-box-wrap ${pool.currentProbability >= 0.4 ? 'warning-pulse' : ''} ${arcBolt ? 'short-circuit' : ''}`}>
+          {/* Compact Top Showa Brass Timer Housing */}
+          <div
+            className={`timer-box-wrap compact ${
+              pool.currentProbability >= 0.4 ? 'warning-pulse' : ''
+            } ${arcBolt ? 'short-circuit' : ''}`}
+          >
             <img
               src={assetUrl('assets/defuse-timer-box.webp')}
               alt="昭和黄铜铁壳引信定时器"
@@ -170,25 +185,35 @@ export function DefuseGame({
             <span className={`timer-led-dot ${pool.currentProbability >= 0.4 ? 'fast' : ''}`} />
           </div>
 
-          {/* Interactive Swipe-to-Cut Woven Wires Stage */}
+          {/* Spacious Horizontal Cable Rack (Wide Vertical Spacing — Zero Misclick!) */}
           <div
             ref={wireStageRef}
-            className="wires-board"
+            className="wires-board horizontal"
             onPointerDown={handleBoardPointerDown}
             onPointerMove={handleBoardPointerMove}
             onPointerUp={handleBoardPointerUp}
             onPointerCancel={handleBoardPointerUp}
-            aria-label="横划剪断导线区"
+            aria-label="宽间距横排导线剪线区"
           >
-            <svg viewBox="0 0 320 230" className="wires-svg">
-              {/* Bottom Brass Terminal Bar */}
+            <svg viewBox={`0 0 330 ${svgH}`} className="wires-svg">
+              {/* Left & Right Forged Iron Terminal Rails */}
               <rect
-                x="24"
-                y="204"
-                width="272"
-                height="22"
-                rx="6"
-                fill="#291a12"
+                x="8"
+                y="6"
+                width="26"
+                height={svgH - 12}
+                rx="7"
+                fill="#241610"
+                stroke="#c78a2b"
+                strokeWidth="2.5"
+              />
+              <rect
+                x="296"
+                y="6"
+                width="26"
+                height={svgH - 12}
+                rx="7"
+                fill="#241610"
                 stroke="#c78a2b"
                 strokeWidth="2.5"
               />
@@ -197,12 +222,13 @@ export function DefuseGame({
                 const status = pool.slots[w.index];
                 const isCut = status === 'used_safe' || status === 'used_boom';
                 const isBoomWire = status === 'used_boom';
+                const midY = w.y + w.sag;
 
                 return (
                   <g key={w.index}>
-                    {/* Brass terminal posts */}
-                    <circle cx={w.xTop} cy="10" r="5.5" fill="#d99b38" stroke="#140a06" strokeWidth="2" />
-                    <circle cx={w.xBot} cy="214" r="5.5" fill="#d99b38" stroke="#140a06" strokeWidth="2" />
+                    {/* Left & Right Brass Binding Posts */}
+                    <circle cx="21" cy={w.y} r="6" fill="#d99b38" stroke="#140a06" strokeWidth="2" />
+                    <circle cx="309" cy={w.y} r="6" fill="#d99b38" stroke="#140a06" strokeWidth="2" />
 
                     {!isCut ? (
                       <g
@@ -210,83 +236,92 @@ export function DefuseGame({
                         onClick={() => snipWire(w.index)}
                         style={{ cursor: 'pointer' }}
                       >
-                        {/* Wide invisible hit stroke for easy mobile tapping */}
+                        {/* Wide forgiving tap zone */}
                         <path
-                          d={`M ${w.xTop} 12 Q ${w.cx} 114 ${w.xBot} 212`}
+                          d={`M 27 ${w.y} Q 165 ${midY} 303 ${w.y}`}
                           fill="none"
                           stroke="transparent"
-                          strokeWidth="26"
+                          strokeWidth="34"
                         />
-                        {/* Dark ink border */}
+                        {/* Thick Comic Ink Outline */}
                         <path
-                          d={`M ${w.xTop} 12 Q ${w.cx} 114 ${w.xBot} 212`}
+                          d={`M 27 ${w.y} Q 165 ${midY} 303 ${w.y}`}
                           fill="none"
                           stroke="#120906"
-                          strokeWidth="12"
+                          strokeWidth="15"
                           strokeLinecap="round"
                         />
-                        {/* Main vintage braided cable color */}
+                        {/* Vintage Colored Cable Jacket */}
                         <path
-                          d={`M ${w.xTop} 12 Q ${w.cx} 114 ${w.xBot} 212`}
+                          d={`M 27 ${w.y} Q 165 ${midY} 303 ${w.y}`}
                           fill="none"
                           stroke={w.palette.main}
-                          strokeWidth="8"
+                          strokeWidth="10"
                           strokeLinecap="round"
                         />
-                        {/* Woven braided highlight dashes */}
+                        {/* Braided Textile Sheen */}
                         <path
-                          d={`M ${w.xTop} 12 Q ${w.cx} 114 ${w.xBot} 212`}
+                          d={`M 27 ${w.y} Q 165 ${midY} 303 ${w.y}`}
                           fill="none"
                           stroke={w.palette.stripe}
-                          strokeWidth="2.5"
-                          strokeDasharray="6 7"
+                          strokeWidth="3"
+                          strokeDasharray="8 9"
                           strokeLinecap="round"
                           opacity="0.72"
                         />
                       </g>
                     ) : (
-                      /* Physically severed dangling top & bottom wire halves! */
+                      /* Physically severed left & right wire tails hanging limp! */
                       <g className="severed-wire-group">
                         <path
-                          d={`M ${w.xTop} 12 Q ${w.xTop - 10} 54 ${w.cx - 16} 86`}
+                          d={`M 27 ${w.y} Q 80 ${w.y + 4} 118 ${w.y + 20}`}
                           fill="none"
                           stroke="#120906"
-                          strokeWidth="10"
+                          strokeWidth="12"
                           strokeLinecap="round"
                         />
                         <path
-                          d={`M ${w.xTop} 12 Q ${w.xTop - 10} 54 ${w.cx - 16} 86`}
+                          d={`M 27 ${w.y} Q 80 ${w.y + 4} 118 ${w.y + 20}`}
                           fill="none"
                           stroke={w.palette.main}
-                          strokeWidth="6.5"
+                          strokeWidth="7.5"
                           strokeLinecap="round"
-                          opacity="0.6"
+                          opacity="0.58"
                         />
-                        <circle cx={w.cx - 16} cy="86" r="3.5" fill={isBoomWire ? '#ff3a22' : '#d6b47c'} />
+                        <circle
+                          cx="118"
+                          cy={w.y + 20}
+                          r="4"
+                          fill={isBoomWire ? '#ff3a22' : '#d6b47c'}
+                        />
 
                         <path
-                          d={`M ${w.xBot} 212 Q ${w.xBot + 10} 174 ${w.cx + 18} 148`}
+                          d={`M 303 ${w.y} Q 250 ${w.y + 4} 214 ${w.y + 20}`}
                           fill="none"
                           stroke="#120906"
-                          strokeWidth="10"
+                          strokeWidth="12"
                           strokeLinecap="round"
                         />
                         <path
-                          d={`M ${w.xBot} 212 Q ${w.xBot + 10} 174 ${w.cx + 18} 148`}
+                          d={`M 303 ${w.y} Q 250 ${w.y + 4} 214 ${w.y + 20}`}
                           fill="none"
                           stroke={w.palette.main}
-                          strokeWidth="6.5"
+                          strokeWidth="7.5"
                           strokeLinecap="round"
-                          opacity="0.6"
+                          opacity="0.58"
                         />
-                        <circle cx={w.cx + 18} cy="148" r="3.5" fill={isBoomWire ? '#ff3a22' : '#d6b47c'} />
+                        <circle
+                          cx="214"
+                          cy={w.y + 20}
+                          r="4"
+                          fill={isBoomWire ? '#ff3a22' : '#d6b47c'}
+                        />
                       </g>
                     )}
                   </g>
                 );
               })}
 
-              {/* Golden Blade Slash Trail on Swipe-to-Cut */}
               {slashTrail && (
                 <line
                   x1={slashTrail.x1}
@@ -294,19 +329,18 @@ export function DefuseGame({
                   x2={slashTrail.x2}
                   y2={slashTrail.y2}
                   stroke="#fff5c0"
-                  strokeWidth="5"
+                  strokeWidth="6"
                   strokeLinecap="round"
                   className="blade-slash-line"
                 />
               )}
 
-              {/* Electric Short-Circuit Arc on Boom */}
               {arcBolt && (
                 <polyline
-                  points="40,16 110,72 86,120 205,140 165,198 278,205"
+                  points="32,35 120,90 95,155 215,170 180,235 295,250"
                   fill="none"
                   stroke="#9cf8ff"
-                  strokeWidth="5"
+                  strokeWidth="6"
                   strokeLinejoin="round"
                   className="arc-bolt-fx"
                 />
@@ -316,8 +350,8 @@ export function DefuseGame({
 
           <div className="omikuji-counter-pill">
             {blindMode
-              ? `剩 ${pool.intactCount} 根导线 · 横划剪断!`
-              : `藏 ${pool.liveCount} 根火线 / 剩 ${pool.intactCount} 根导线 · 横划剪断`}
+              ? `剩 ${pool.intactCount} 根导线 · 点选或划断!`
+              : `藏 ${pool.liveCount} 根火线 / 剩 ${pool.intactCount} 根导线 · 点选或划断`}
           </div>
         </div>
       </div>
@@ -349,7 +383,7 @@ export function DefuseGame({
             disabled={busy}
             onClick={cutRandomWire}
           >
-            {busy ? '咔嚓!!' : '横划剪线 / 盲剪一根!!'}
+            {busy ? '咔嚓!!' : '点线剪断 / 盲剪一根!!'}
           </button>
         )}
       </div>

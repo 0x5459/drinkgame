@@ -1432,12 +1432,45 @@ body,
   animation: feverBreath 0.25s ease-in-out infinite;
 }
 
-.wires-board {
+.timer-box-wrap.compact {
+  width: min(210px, 56vw);
+  margin-bottom: 4px;
+}
+
+.wires-board.horizontal {
   position: relative;
   z-index: 5;
-  width: min(320px, 86vw);
-  height: min(226px, 28dvh);
+  width: min(334px, 90vw);
+  height: min(296px, 37dvh);
   touch-action: none;
+}
+
+/* === Pour Surface-Tension Game (谁漏出来谁干杯) === */
+.pour-arena {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.pour-canvas {
+  width: min(320px, 88vw);
+  height: min(330px, 43dvh);
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 16px 24px rgba(0, 0, 0, 0.78));
+}
+
+.omikuji-counter-pill.hot-pill {
+  background: var(--crimson-hot);
+  border-color: var(--gold-bright);
+  color: #fff9e8;
+  animation: feverBadgePulse 0.45s ease-in-out infinite;
 }
 
 .wires-svg {

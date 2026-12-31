@@ -1,10 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { assetUrl, type PlayMode } from '../../config/gameConfig';
 import { audioHaptics } from '../../engine/audioHaptics';
-import {
-  canAddPhysicalHazard,
-  type DiscretePoolState,
-} from '../../engine/discretePoolEngine';
+import type { DiscretePoolState } from '../../engine/discretePoolEngine';
 
 interface OmikujiGameProps {
   pool: DiscretePoolState;
@@ -12,7 +9,6 @@ interface OmikujiGameProps {
   blindMode: boolean;
   roundSerial: number;
   onCommitStick: (slotIndex: number, isGreed: boolean) => boolean;
-  onSabotageInsertRed: () => void;
   onPassTurn: () => void;
 }
 
@@ -22,14 +18,12 @@ export function OmikujiGame({
   blindMode,
   roundSerial,
   onCommitStick,
-  onSabotageInsertRed,
   onPassTurn,
 }: OmikujiGameProps) {
   const [draggingIdx, setDraggingIdx] = useState<number | null>(null);
   const [pullProgress, setPullProgress] = useState(0); // 0..1
   const [revealingIdx, setRevealingIdx] = useState<number | null>(null);
   const [revealedType, setRevealedType] = useState<'safe' | 'boom' | null>(null);
-  const [shakerRattle, setShakerRattle] = useState(false);
 
   const dragStartYRef = useRef<number | null>(null);
   const lastSoundStepRef = useRef(0);
@@ -53,11 +47,10 @@ export function OmikujiGame({
     setPullProgress(0);
     setRevealingIdx(null);
     setRevealedType(null);
-    setShakerRattle(false);
     return () => cleanup();
   }, [roundSerial]);
 
-  const busy = revealingIdx !== null || shakerRattle;
+  const busy = revealingIdx !== null;
 
   const finalizeDraw = (slotIdx: number) => {
     const isGreed = mode === 'dare' && pool.phase === 'awaiting_pass';
@@ -175,22 +168,9 @@ export function OmikujiGame({
     autoSlowDraw(intact[Math.floor(Math.random() * intact.length)]);
   };
 
-  const handleSabotageRedStick = () => {
-    if (busy || !canAddPhysicalHazard(pool)) return;
-    setShakerRattle(true);
-    audioHaptics.playBambooSlide(0.9);
-    audioHaptics.vibrate([22, 40, 22, 40, 30]);
-    timerRef.current = window.setTimeout(() => {
-      onSabotageInsertRed();
-      setShakerRattle(false);
-    }, 460);
-  };
-
   const intactIndices = pool.slots
     .map((s, i) => (s === 'intact_safe' || s === 'intact_boom' ? i : -1))
     .filter((i) => i >= 0);
-
-  const canSabotage = mode === 'dare' && pool.phase === 'awaiting_pass' && canAddPhysicalHazard(pool);
 
   return (
     <>
@@ -259,7 +239,7 @@ export function OmikujiGame({
           </div>
 
           {/* Handcrafted Nano Banana Hexagonal Omikuji Shaker Box */}
-          <div className={`omikuji-box-wrap ${shakerRattle ? 'rattle-shake' : ''}`}>
+          <div className="omikuji-box-wrap">
             <img
               src={assetUrl('assets/omikuji-shaker.webp')}
               alt="复古木质御神签筒"
@@ -281,10 +261,10 @@ export function OmikujiGame({
 
       <div className="arcade-action-zone">
         {mode === 'dare' && pool.phase === 'awaiting_pass' ? (
-          <div className="dare-tri-row">
+          <>
             <button
               type="button"
-              className="arcade-btn arcade-btn-pass compact"
+              className="arcade-btn arcade-btn-pass"
               disabled={busy}
               onClick={onPassTurn}
             >
@@ -292,23 +272,13 @@ export function OmikujiGame({
             </button>
             <button
               type="button"
-              className="arcade-btn arcade-btn-greed compact"
+              className="arcade-btn arcade-btn-greed"
               disabled={busy}
               onClick={drawRandomIntactStick}
             >
               再抽一签!!
             </button>
-            {canSabotage && (
-              <button
-                type="button"
-                className="arcade-btn arcade-btn-sabotage compact"
-                disabled={busy}
-                onClick={handleSabotageRedStick}
-              >
-                +1红签洗筒!
-              </button>
-            )}
-          </div>
+          </>
         ) : (
           <button
             type="button"

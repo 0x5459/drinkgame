@@ -276,24 +276,24 @@ function buildBoomResult(
   wasGreedSelfBoom: boolean
 ): BoomResult {
   const wasFirstHitBoom = step === 0 && !wasGreedSelfBoom;
-  let headline = '满杯引爆！';
-  let subline = '天命所归，干了这杯！';
+  let headline = '酒溢出来了！';
+  let subline = '表面张力崩破，干了这杯！';
 
   if (wasGreedSelfBoom) {
-    headline = '贪心自爆！';
-    subline = '想坑下家，结果炸在自己手里！';
+    headline = '贪倒溢杯！';
+    subline = '想留绝命满杯坑下家，结果自己倒漏了！';
   } else if (wasFirstHitBoom) {
-    headline = '一发入魂！';
-    subline = `开局仅 ${Math.round(prob * 100)}% 都中，今日天选非酋！`;
+    headline = '第一口就漏！';
+    subline = `起手仅 ${Math.round(prob * 100)}% 都倒漏了，天选非酋！`;
   } else if (multiplierTier === 3) {
-    headline = '临界大爆裂！';
-    subline = '极限高压引爆，直接暴击满饮！';
+    headline = '临界大决堤！';
+    subline = '极限凸液面崩破，直接暴击满饮！';
   } else if (allCheers) {
     headline = '全场连坐！';
-    subline = '高压共振，全桌举杯同饮！';
+    subline = '满杯共溢，全桌举杯同饮！';
   } else if (prob >= 0.6) {
-    headline = '高压炸裂！';
-    subline = '顶到高危还是没躲过，痛快干杯！';
+    headline = '绝命溢杯！';
+    subline = '撑到极限还是漏出来了，痛快干杯！';
   }
 
   return {

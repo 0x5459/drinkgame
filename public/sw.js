@@ -1,17 +1,17 @@
-const CACHE_NAME = 'izakaya-odds-v5';
+const CACHE_NAME = 'izakaya-odds-v6';
 const STATIC_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
   './assets/lobby-festival-bg.webp',
   './assets/stage-revolver-bg.webp',
+  './assets/stage-pour-bg.webp',
   './assets/stage-omikuji-bg.webp',
   './assets/stage-defuse-bg.webp',
-  './assets/stage-bottle-bg.webp',
   './assets/brass-revolver.webp',
+  './assets/pour-sake-icon.webp',
   './assets/omikuji-shaker.webp',
   './assets/defuse-timer-box.webp',
-  './assets/sake-bottle.webp',
   './assets/boom-splash.webp',
   './icons/icon-192.png',
   './icons/icon-512.png',
