@@ -64,14 +64,189 @@ class AudioHapticsEngine {
         this.synthBottlePump(ctx, intensity);
         break;
       case 'revolver':
-        this.synthRevolverClick(ctx, intensity);
+        this.playRevolverDrySnap(intensity);
         break;
-      case 'lantern':
-        this.synthHeartbeatPair(ctx, intensity, 0.32);
+      case 'omikuji':
+        this.playBambooReveal(false);
         break;
-      case 'cups':
-        this.synthCupClink(ctx, intensity);
+      case 'defuse':
+        this.playWireSnip(false);
         break;
+    }
+  }
+
+  /** Authentic single metallic pawl tick fired each time cylinder crosses 60° during free spin */
+  public playRevolverRatchetTick(speedNorm = 0.6) {
+    this.vibrate(6);
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    osc.type = 'triangle';
+    const pitch = 920 + Math.min(1, speedNorm) * 680;
+    osc.frequency.setValueAtTime(pitch, now);
+    osc.frequency.exponentialRampToValueAtTime(280, now + 0.024);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.08 + Math.min(1, speedNorm) * 0.07, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.028);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.032);
+  }
+
+  /** Crisp cylinder advance + locking bolt snap when rotating exactly 60° */
+  public playRevolverIndex() {
+    this.vibrate(14);
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [0, 0.055].forEach((offset, idx) => {
+      const t = now + offset;
+      const osc = ctx.createOscillator();
+      osc.type = idx === 1 ? 'square' : 'triangle';
+      osc.frequency.setValueAtTime(idx === 1 ? 1480 : 760, t);
+      osc.frequency.exponentialRampToValueAtTime(idx === 1 ? 340 : 240, t + 0.032);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(idx === 1 ? 0.14 : 0.1, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.038);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.042);
+    });
+  }
+
+  /** Brass hammer pulling back under spring tension */
+  public playRevolverHammerCock() {
+    this.vibrate(10);
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    osc.type = 'sawtooth';
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(1100, now);
+    filter.frequency.exponentialRampToValueAtTime(2200, now + 0.14);
+    osc.frequency.setValueAtTime(210, now);
+    osc.frequency.exponentialRampToValueAtTime(420, now + 0.14);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.05, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+    osc.connect(filter).connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.17);
+  }
+
+  /** Cold hollow metallic dry-fire strike on empty chamber */
+  public playRevolverDrySnap(intensity = 0.5) {
+    this.vibrate(22);
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(1720 + intensity * 380, now);
+    osc.frequency.exponentialRampToValueAtTime(240, now + 0.045);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.24, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.058);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.065);
+  }
+
+  /** Heavy brass shell sliding into cylinder chamber */
+  public playRevolverLoadShell() {
+    this.vibrate([12, 30, 18]);
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [
+      { f0: 2100, f1: 1450, t: 0, v: 0.12 },
+      { f0: 680, f1: 220, t: 0.075, v: 0.18 },
+    ].forEach((n) => {
+      const osc = ctx.createOscillator();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(n.f0, now + n.t);
+      osc.frequency.exponentialRampToValueAtTime(n.f1, now + n.t + 0.06);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(n.v, now + n.t);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + 0.08);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(now + n.t);
+      osc.stop(now + n.t + 0.09);
+    });
+  }
+
+  /** Bamboo stick sliding friction whisper while dragging up */
+  public playBambooSlide(progress: number) {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.noiseBuffer) return;
+    const now = ctx.currentTime;
+    const noise = ctx.createBufferSource();
+    noise.buffer = this.noiseBuffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(950 + progress * 1100, now);
+    filter.Q.value = 4.2;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.045 + progress * 0.04, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+    noise.connect(filter).connect(gain).connect(ctx.destination);
+    noise.start(now);
+    noise.stop(now + 0.065);
+  }
+
+  /** Wooden clack on safe bamboo draw or heavy shrine drum on crimson boom */
+  public playBambooReveal(isRed: boolean) {
+    this.vibrate(isRed ? [90, 40, 150] : 18);
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    osc.type = isRed ? 'sine' : 'triangle';
+    osc.frequency.setValueAtTime(isRed ? 160 : 620, now);
+    osc.frequency.exponentialRampToValueAtTime(isRed ? 48 : 340, now + (isRed ? 0.28 : 0.08));
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(isRed ? 0.34 : 0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + (isRed ? 0.32 : 0.1));
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.34);
+  }
+
+  /** Sharp steel wire-cutter snip + tiny electrical spark */
+  public playWireSnip(isBoom: boolean) {
+    this.vibrate(isBoom ? [100, 30, 180] : 20);
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    // Metallic scissor snap
+    const osc = ctx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(2400, now);
+    osc.frequency.exponentialRampToValueAtTime(420, now + 0.038);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.2, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.05);
+
+    // Spark hiss
+    if (this.noiseBuffer) {
+      const noise = ctx.createBufferSource();
+      noise.buffer = this.noiseBuffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'highpass';
+      filter.frequency.setValueAtTime(isBoom ? 1400 : 2800, now);
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(isBoom ? 0.28 : 0.11, now + 0.015);
+      ng.gain.exponentialRampToValueAtTime(0.001, now + (isBoom ? 0.38 : 0.12));
+      noise.connect(filter).connect(ng).connect(ctx.destination);
+      noise.start(now + 0.015);
+      noise.stop(now + 0.4);
     }
   }
 
@@ -295,25 +470,6 @@ class AudioHapticsEngine {
     osc.stop(now + 0.15);
   }
 
-  private synthRevolverClick(ctx: AudioContext, intensity: number) {
-    const now = ctx.currentTime;
-    // 2 quick brass cylinder ratchet ticks + crisp metallic dry-fire snap
-    const clicks = [0, 0.045, 0.11];
-    clicks.forEach((offset, idx) => {
-      const t = now + offset;
-      const osc = ctx.createOscillator();
-      osc.type = idx === 2 ? 'square' : 'triangle';
-      osc.frequency.setValueAtTime(idx === 2 ? 1350 + intensity * 480 : 880 + idx * 180, t);
-      osc.frequency.exponentialRampToValueAtTime(idx === 2 ? 260 : 320, t + 0.035);
-      const gain = ctx.createGain();
-      gain.gain.setValueAtTime(idx === 2 ? 0.19 : 0.09, t);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.045);
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(t);
-      osc.stop(t + 0.05);
-    });
-  }
-
   private synthHeartbeatPair(ctx: AudioContext, intensity: number, volume: number) {
     const now = ctx.currentTime;
     const beats = [0, 0.14 - intensity * 0.03];
@@ -329,23 +485,6 @@ class AudioHapticsEngine {
       osc.connect(gain).connect(ctx.destination);
       osc.start(t);
       osc.stop(t + 0.14);
-    });
-  }
-
-  private synthCupClink(ctx: AudioContext, intensity: number) {
-    const now = ctx.currentTime;
-    // Resonant stoneware/ceramic chime pair
-    const freqs = [1180 + intensity * 340, 1790 + intensity * 420];
-    freqs.forEach((f, idx) => {
-      const osc = ctx.createOscillator();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(f, now);
-      const gain = ctx.createGain();
-      gain.gain.setValueAtTime(idx === 0 ? 0.16 : 0.09, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.28);
     });
   }
 }

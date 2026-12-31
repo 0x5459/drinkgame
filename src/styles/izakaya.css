@@ -1004,7 +1004,7 @@ body,
   animation: feverBadgePulse 0.35s ease-in-out infinite;
 }
 
-/* === Game 2: Brass Revolver + Mechanical Sight & 6 Ammo Chips === */
+/* === Game 2: Mechanical Brass Revolver (True 4-Stage Double-Action) === */
 .revolver-arena {
   position: relative;
   width: 100%;
@@ -1018,46 +1018,100 @@ body,
 
 .revolver-stage {
   position: relative;
-  width: min(274px, 70vw, 37dvh);
-  height: min(274px, 70vw, 37dvh);
+  width: min(274px, 70vw, 36dvh);
+  height: min(274px, 70vw, 36dvh);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  margin-top: 14px;
 }
 
-.revolver-reticle {
+.revolver-hammer {
   position: absolute;
-  top: -18px;
+  top: -36px;
+  left: 50%;
+  width: 52px;
+  height: 46px;
+  transform: translateX(-50%) translateY(0px);
+  z-index: 10;
+  pointer-events: none;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.85));
+}
+
+.revolver-hammer.phase-indexing {
+  transform: translateX(-50%) translateY(-4px);
+}
+
+.revolver-hammer.phase-cocking {
+  transform: translateX(-50%) translateY(-16px) scale(1.06);
+  transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.revolver-hammer.phase-striking {
+  transform: translateX(-50%) translateY(8px) scale(0.96);
+  transition: transform 0.038s ease-in;
+}
+
+.hammer-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.chamber-smoke-puff {
+  position: absolute;
+  top: 6%;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(226, 224, 218, 0.65) 0%, transparent 72%);
+  z-index: 11;
+  pointer-events: none;
+  animation: smokeRise 0.85s ease-out forwards;
+}
+
+.chamber-muzzle-blast {
+  position: absolute;
+  top: 14%;
+  left: 50%;
+  width: 140px;
+  height: 140px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 0%, #ffe066 28%, #ff481a 60%, transparent 78%);
+  z-index: 12;
+  pointer-events: none;
+  animation: muzzleBlast 0.36s ease-out forwards;
+}
+
+.shell-drop-fx {
+  position: absolute;
+  top: 12%;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 8;
-  display: flex;
-  align-items: center;
-  gap: 4px;
+  z-index: 12;
+  pointer-events: none;
+  animation: shellDrop 0.32s cubic-bezier(0.4, 0, 0.85, 0.45) forwards;
 }
 
-.reticle-wing {
-  width: 14px;
-  height: 4px;
-  background: var(--crimson-hot);
-  border: 1.5px solid var(--ink);
-}
-
-.reticle-spike {
-  width: 0;
-  height: 0;
-  border-left: 11px solid transparent;
-  border-right: 11px solid transparent;
-  border-top: 18px solid var(--gold-bright);
-  filter: drop-shadow(0 3px 0 var(--ink));
+.shell-brass-body {
+  display: block;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff0a8, #c78824 68%, #5e380d);
+  border: 2.5px solid var(--ink);
+  box-shadow: 0 0 14px rgba(255, 206, 86, 0.9);
 }
 
 .revolver-bezel {
   position: absolute;
-  inset: -10px;
+  inset: -9px;
   border-radius: 50%;
-  border: 3px dashed rgba(255, 213, 107, 0.42);
+  border: 2.5px dashed rgba(255, 213, 107, 0.34);
   pointer-events: none;
 }
 
@@ -1065,8 +1119,11 @@ body,
   width: 100%;
   height: 100%;
   position: relative;
-  transition: transform 0.5s cubic-bezier(0.18, 1.15, 0.3, 1);
   will-change: transform;
+}
+
+.revolver-wheel.smooth-detent {
+  transition: transform 0.17s cubic-bezier(0.22, 1.32, 0.42, 1);
 }
 
 .revolver-img {
@@ -1078,25 +1135,70 @@ body,
   pointer-events: none;
 }
 
-.revolver-chamber-glow {
+.chamber-slot-marker {
   position: absolute;
-  width: 17%;
-  height: 17%;
+  width: 19%;
+  height: 19%;
   border-radius: 50%;
   transform: translate(-50%, -50%);
   pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.chamber-slot-marker.spent-safe {
+  background: radial-gradient(circle, rgba(160, 152, 140, 0.28) 0%, rgba(20, 14, 10, 0.72) 72%);
+  border: 2px solid rgba(190, 178, 156, 0.52);
+}
+
+.primer-dent {
+  width: 38%;
+  height: 38%;
+  border-radius: 50%;
+  background: #140d09;
+  border: 1.5px solid rgba(235, 216, 180, 0.65);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.9);
+}
+
+.chamber-slot-marker.spent-boom {
+  background: radial-gradient(circle, #ffdf7a 0%, #ff3b1f 55%, rgba(60, 10, 4, 0.9));
+  box-shadow: 0 0 18px rgba(255, 62, 28, 0.95);
+}
+
+.blast-scorch {
+  width: 44%;
+  height: 44%;
+  border-radius: 50%;
+  background: #fff7cf;
+}
+
+.spin-prompt-chip {
+  position: absolute;
+  bottom: -10px;
+  z-index: 12;
+  padding: 5px 14px;
+  background: var(--gold-bright);
+  border: 2.5px solid var(--ink);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 900;
+  transform: skewX(-10deg);
+  box-shadow: 0 4px 0 var(--ink);
+  animation: feverBadgePulse 0.9s ease-in-out infinite;
 }
 
 .revolver-recoil {
-  animation: revolverKick 0.2s ease-out;
+  animation: revolverKick 0.18s ease-out;
 }
 
 .ammo-rack {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   padding: 6px 14px;
-  background: rgba(18, 10, 6, 0.9);
+  background: rgba(18, 10, 6, 0.92);
   border: 2.5px solid var(--ink);
   border-radius: 8px;
   transform: skewX(-10deg);
@@ -1104,222 +1206,278 @@ body,
 }
 
 .ammo-chip {
-  width: 14px;
+  width: 13px;
   height: 22px;
   border-radius: 7px 7px 2px 2px;
-  background: #3a2a20;
   border: 2px solid var(--ink);
   transition: all 0.22s ease;
 }
 
-.ammo-chip.hot {
-  background: linear-gradient(180deg, #ffe080, #d9821f);
-  box-shadow: 0 0 8px rgba(242, 174, 62, 0.7);
+.ammo-chip.live-brass {
+  background: linear-gradient(180deg, #ff7d45 0%, #e03419 52%, #d99b38 54%, #9c6416 100%);
+  box-shadow: 0 0 8px rgba(255, 92, 42, 0.72);
 }
 
-.ammo-chip.critical {
-  background: linear-gradient(180deg, #ff7048, #d91c0d);
-  box-shadow: 0 0 12px rgba(255, 52, 24, 0.9);
+.ammo-chip.unfired-empty {
+  background: #47362b;
+}
+
+.ammo-chip.spent {
+  background: #1b130e;
+  opacity: 0.35;
+  transform: scaleY(0.72);
 }
 
 .ammo-label {
-  margin-left: 4px;
+  margin-left: 5px;
   font-size: 12px;
   font-weight: 900;
   color: var(--gold-bright);
   transform: skewX(10deg);
+  white-space: nowrap;
 }
 
-/* === Game 3: Heartbeat Crimson Lantern + 4-Corner Pulse Frame === */
-.lantern-arena {
+/* === Game 3: Omikuji Slow-Drag Bamboo Fortune Sticks === */
+.omikuji-arena {
   position: relative;
   width: 100%;
   height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  cursor: pointer;
+  justify-content: flex-end;
+  padding-bottom: 10px;
 }
 
-.pulse-frame {
-  position: absolute;
-  width: min(296px, 78vw);
-  height: min(306px, 41dvh);
-  pointer-events: none;
-  animation: frameContract var(--beat-sec, 0.9s) ease-in-out infinite;
-}
-
-.pf-corner {
-  position: absolute;
-  width: 24px;
-  height: 24px;
-  border-color: rgba(255, 213, 107, 0.65);
-  border-style: solid;
-  border-width: 0;
-}
-
-.pf-corner.tl { top: 0; left: 0; border-top-width: 4px; border-left-width: 4px; }
-.pf-corner.tr { top: 0; right: 0; border-top-width: 4px; border-right-width: 4px; }
-.pf-corner.bl { bottom: 0; left: 0; border-bottom-width: 4px; border-left-width: 4px; }
-.pf-corner.br { bottom: 0; right: 0; border-bottom-width: 4px; border-right-width: 4px; }
-
-.lantern-halo {
-  position: absolute;
-  width: min(270px, 70vw);
-  height: min(270px, 70vw);
-  border-radius: 50%;
-  pointer-events: none;
-  filter: blur(34px);
-  animation: lanternBeat var(--beat-sec, 0.9s) ease-in-out infinite;
-}
-
-.lantern-visual {
+.sticks-fan {
   position: relative;
-  z-index: 3;
-  height: min(268px, 35dvh);
+  width: 100%;
+  height: 180px;
+  margin-bottom: -58px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 4;
+}
+
+.bamboo-stick {
+  position: absolute;
+  bottom: 0;
+  width: 24px;
+  height: 176px;
+  transform-origin: bottom center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: grab;
+  touch-action: none;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.75));
+}
+
+.bamboo-stick.pulling {
+  transition: none;
+  cursor: grabbing;
+}
+
+.bamboo-stick.tremble .bamboo-shaft {
+  animation: stickTremble 0.08s linear infinite;
+}
+
+.bamboo-head-notch {
+  width: 20px;
+  height: 10px;
+  border-radius: 5px 5px 1px 1px;
+  background: linear-gradient(90deg, #b88b4a, #f2d498 48%, #9e7032);
+  border: 2px solid var(--ink);
+  border-bottom: none;
+}
+
+.bamboo-shaft {
+  position: relative;
+  width: 18px;
+  flex: 1;
+  background: linear-gradient(90deg, #a67a3b 0%, #edd19a 45%, #d6af6c 75%, #8a5f26 100%);
+  border-left: 2px solid var(--ink);
+  border-right: 2px solid var(--ink);
   display: flex;
   align-items: center;
   justify-content: center;
-  animation: lanternBeat var(--beat-sec, 0.9s) ease-in-out infinite;
 }
 
-.lantern-img {
+.bamboo-node {
+  width: 100%;
+  height: 4px;
+  background: rgba(84, 52, 18, 0.65);
+  border-top: 1px solid rgba(255, 240, 200, 0.45);
+}
+
+.bamboo-tip {
+  width: 20px;
+  height: 44px;
+  border-radius: 0 0 6px 6px;
+  border: 2px solid var(--ink);
+  border-top: 1.5px solid rgba(18, 9, 6, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 900;
+}
+
+.bamboo-tip.tip-hidden {
+  background: linear-gradient(90deg, #9c7236, #dfc084, #875d24);
+}
+
+.bamboo-tip.tip-safe {
+  background: linear-gradient(180deg, #e7d2a4, #c5a86b);
+  color: #2f5e2c;
+}
+
+.bamboo-tip.tip-crimson {
+  background: linear-gradient(180deg, #ff3e24, #b51508);
+  color: #fff6dc;
+  box-shadow: 0 0 18px rgba(255, 48, 24, 0.95);
+}
+
+.omikuji-box-wrap {
+  position: relative;
+  z-index: 8;
+  height: min(215px, 27dvh);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.omikuji-box-wrap.rattle-shake {
+  animation: bottleTremble 0.08s linear infinite;
+}
+
+.omikuji-box-img {
   height: 100%;
   width: auto;
   object-fit: contain;
-  filter: drop-shadow(0 16px 28px rgba(0, 0, 0, 0.85));
-  pointer-events: none;
+  filter: drop-shadow(0 16px 24px rgba(0, 0, 0, 0.85));
 }
 
-.ecg-canvas {
+.omikuji-counter-pill {
   position: relative;
-  z-index: 4;
-  width: min(320px, 86vw);
-  height: 52px;
-  margin-top: 2px;
-}
-
-.bpm-arcade-tag {
-  position: relative;
-  z-index: 4;
-  display: inline-flex;
-  align-items: baseline;
-  gap: 5px;
-  padding: 3px 14px;
-  background: var(--ink);
-  border: 2px solid var(--crimson-hot);
-  border-radius: 6px;
-  transform: skewX(-10deg);
-  color: #fff2d8;
-  font-size: 12px;
+  z-index: 10;
+  margin-top: 6px;
+  padding: 5px 14px;
+  background: rgba(18, 10, 6, 0.92);
+  border: 2px solid var(--gold-rich);
+  border-radius: 8px;
+  transform: skewX(-8deg);
+  color: var(--gold-bright);
+  font-size: 12.5px;
   font-weight: 900;
+  box-shadow: 0 3px 0 var(--ink);
 }
 
-.bpm-arcade-tag strong {
-  font-family: var(--font-display);
-  font-size: 19px;
-  color: #ff5638;
-  font-variant-numeric: tabular-nums;
-}
-
-/* === Game 4: Fate Sake Cups on Crimson Lacquer Tray === */
-.cups-arena {
+/* === Game 4: Showa Swipe-to-Cut Wire Defusal === */
+.defuse-arena {
   position: relative;
-  width: min(324px, 84vw, 41dvh);
-  height: min(324px, 84vw, 41dvh);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.cups-center-crest {
-  position: relative;
-  z-index: 2;
-  width: 82px;
-  height: 82px;
-  border-radius: 50%;
-  background: rgba(18, 9, 6, 0.72);
-  border: 2.5px solid rgba(255, 213, 107, 0.55);
+  width: 100%;
+  height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  pointer-events: none;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6);
+  gap: 2px;
 }
 
-.cups-remain-num {
-  font-family: var(--font-display);
-  font-size: 32px;
-  font-weight: 900;
-  line-height: 1;
-  color: var(--gold-bright);
-  text-shadow: 0 2px 0 var(--ink);
-}
-
-.cups-remain-label {
-  font-size: 11px;
-  font-weight: 800;
-  color: var(--washi-soft);
-}
-
-.cup-slot {
-  position: absolute;
-  width: 72px;
-  height: 72px;
-  transform: translate(-50%, -50%);
-  border: none;
-  background: transparent;
-  padding: 0;
-  cursor: pointer;
+.timer-box-wrap {
+  position: relative;
+  z-index: 6;
+  width: min(270px, 72vw);
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.18s cubic-bezier(0.22, 1.3, 0.36, 1), opacity 0.22s ease;
+  margin-bottom: -14px;
 }
 
-.cup-slot:active:not(:disabled) {
-  transform: translate(-50%, -50%) scale(0.84);
+.timer-box-wrap.warning-pulse {
+  animation: bottleTrembleSoft 0.25s ease-in-out infinite;
 }
 
-.cup-slot.cleared {
-  opacity: 0.34;
-  filter: grayscale(0.7) brightness(0.6);
-  cursor: default;
+.timer-box-wrap.short-circuit {
+  animation: bottleTremble 0.07s linear infinite;
+  filter: brightness(1.45) drop-shadow(0 0 22px #7cf3ff);
 }
 
-.cup-slot.hot-cup {
-  animation: cupShiver 0.32s ease-in-out infinite;
+.timer-box-img {
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.85));
+  pointer-events: none;
 }
 
-.cup-slot.picking-cup {
-  transform: translate(-50%, -50%) scale(1.22) !important;
-  z-index: 8;
+.timer-led-dot {
+  position: absolute;
+  right: 21%;
+  top: 47%;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ff997a, #ff2a14 70%);
+  box-shadow: 0 0 14px #ff341a;
+  animation: feverBreath 0.85s ease-in-out infinite;
 }
 
-.cup-img {
+.timer-led-dot.fast {
+  animation: feverBreath 0.25s ease-in-out infinite;
+}
+
+.wires-board {
+  position: relative;
+  z-index: 5;
+  width: min(320px, 86vw);
+  height: min(226px, 28dvh);
+  touch-action: none;
+}
+
+.wires-svg {
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  border-radius: 50%;
-  filter: drop-shadow(0 9px 14px rgba(0, 0, 0, 0.8));
+  overflow: visible;
 }
 
-.cup-slot.hot-cup .cup-img {
-  filter: drop-shadow(0 0 14px rgba(255, 198, 72, 0.85)) drop-shadow(0 9px 14px rgba(0, 0, 0, 0.8));
+.intact-wire-group:active {
+  filter: brightness(1.3);
 }
 
-.cup-safe-stamp {
-  position: absolute;
-  font-family: var(--font-display);
-  font-size: 15px;
-  font-weight: 900;
-  color: #a4f59f;
-  background: var(--ink);
-  border: 2px solid #7cd977;
-  padding: 1px 7px;
-  transform: rotate(-12deg) skewX(-6deg);
+.blade-slash-line {
+  filter: drop-shadow(0 0 8px #ffd56b);
+  animation: slashFade 0.22s ease-out forwards;
+}
+
+.arc-bolt-fx {
+  filter: drop-shadow(0 0 10px #70f0ff);
+  animation: feverBreath 0.09s linear infinite;
+}
+
+/* Dare Mode 3-Button Physical Action Row */
+.dare-tri-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 0.9fr 1fr 1.15fr;
+  gap: 8px;
+}
+
+.arcade-btn.compact {
+  font-size: 17px;
+  letter-spacing: 0.02em;
+  padding: 0 6px;
+}
+
+.arcade-btn-sabotage {
+  background: linear-gradient(180deg, #b82975 0%, #6d103c 100%);
+  border-color: var(--gold-bright);
+  box-shadow: 0 6px 0 var(--ink), 0 0 18px rgba(212, 46, 132, 0.55);
 }
 
 /* =========================================================
@@ -2131,6 +2289,34 @@ body,
 @keyframes slideUp {
   from { transform: translateY(100%); }
   to { transform: translateY(0); }
+}
+
+@keyframes smokeRise {
+  0% { opacity: 0.85; transform: translate(-50%, -50%) scale(0.45); }
+  100% { opacity: 0; transform: translate(-50%, -175%) scale(1.8); }
+}
+
+@keyframes muzzleBlast {
+  0% { opacity: 1; transform: translate(-50%, -50%) scale(0.3); }
+  45% { opacity: 0.95; transform: translate(-50%, -50%) scale(1.15); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.65); }
+}
+
+@keyframes shellDrop {
+  0% { opacity: 0; transform: translate(-50%, -48px) scale(1.3); }
+  65% { opacity: 1; transform: translate(-50%, 6px) scale(0.95); }
+  100% { opacity: 0; transform: translate(-50%, 16px) scale(0.7); }
+}
+
+@keyframes stickTremble {
+  0%, 100% { transform: translateX(0); }
+  33% { transform: translateX(-2px); }
+  66% { transform: translateX(2px); }
+}
+
+@keyframes slashFade {
+  0% { opacity: 1; stroke-width: 7; }
+  100% { opacity: 0; stroke-width: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {

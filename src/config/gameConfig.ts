@@ -1,4 +1,4 @@
-export type GameId = 'bottle' | 'revolver' | 'lantern' | 'cups';
+export type GameId = 'revolver' | 'bottle' | 'omikuji' | 'defuse';
 export type PlayMode = 'fate' | 'dare';
 export type IntensityId = 'chill' | 'standard' | 'wild';
 export type MutationId = 'surge' | 'cooldown' | 'double_pour' | 'all_cheers';
@@ -31,6 +31,7 @@ export interface GameMeta {
   assetPath: string;
   stageBgPath: string;
   accentColor: string;
+  isDiscretePhysical: boolean;
 }
 
 export interface MutationMeta {
@@ -44,7 +45,7 @@ export const INTENSITY_PROFILES: Record<IntensityId, IntensityProfile> = {
   chill: {
     id: 'chill',
     label: '小酌',
-    tagline: '6~8 步慢热',
+    tagline: '慢热稳健',
     baseProb: 0.026,
     stepGrowth: 0.0135,
     convexPower: 1.54,
@@ -58,7 +59,7 @@ export const INTENSITY_PROFILES: Record<IntensityId, IntensityProfile> = {
   standard: {
     id: 'standard',
     label: '常规',
-    tagline: '4~6 步黄金',
+    tagline: '黄金节奏',
     baseProb: 0.048,
     stepGrowth: 0.034,
     convexPower: 1.48,
@@ -72,7 +73,7 @@ export const INTENSITY_PROFILES: Record<IntensityId, IntensityProfile> = {
   wild: {
     id: 'wild',
     label: '猛局',
-    tagline: '3~5 步爆裂',
+    tagline: '高危爆裂',
     baseProb: 0.082,
     stepGrowth: 0.068,
     convexPower: 1.42,
@@ -93,64 +94,68 @@ export function assetUrl(relativePath: string): string {
 
 export const GAMES: GameMeta[] = [
   {
-    id: 'bottle',
-    name: '高压清酒瓶',
-    shortName: '爆瓶',
-    stampKanji: '圧',
-    subtitle: '长按憋压 · 木塞欲冲',
-    tagline: '按越久越爆',
-    fateHint: '点一下打气',
-    dareHint: '按住憋压 · 松手坑下家',
-    assetPath: assetUrl('assets/sake-bottle.webp'),
-    stageBgPath: assetUrl('assets/stage-bottle-bg.webp'),
-    accentColor: '#f29f38',
-  },
-  {
     id: 'revolver',
     name: '黄铜左轮',
     shortName: '左轮',
     stampKanji: '銃',
-    subtitle: '空枪咔嗒 · 赌命转轮',
-    tagline: '连扣加码',
-    fateHint: '扣动扳机',
-    dareHint: '安全后敢不敢连扣',
+    subtitle: '划动甩轮 · 棘轮60°进位',
+    tagline: '真机械轮盘',
+    fateHint: '扣动扳机进位一格',
+    dareHint: '可连扣或压弹重洗',
     assetPath: assetUrl('assets/brass-revolver.webp'),
     stageBgPath: assetUrl('assets/stage-revolver-bg.webp'),
     accentColor: '#e5b85c',
+    isDiscretePhysical: true,
   },
   {
-    id: 'lantern',
-    name: '心跳红灯笼',
-    shortName: '心跳',
-    stampKanji: '鼓',
-    subtitle: '心率狂飙 · 纯粹奇点',
-    tagline: '极限红温',
-    fateHint: '拍响灯笼',
-    dareHint: '超频连拍拉爆心率',
-    assetPath: assetUrl('assets/crimson-lantern.webp'),
-    stageBgPath: assetUrl('assets/stage-lantern-bg.webp'),
-    accentColor: '#ff4d30',
+    id: 'omikuji',
+    name: '御神签抽红',
+    shortName: '抽签',
+    stampKanji: '籤',
+    subtitle: '慢拉竹签 · 尾端揭生死',
+    tagline: '手指慢抽',
+    fateHint: '上拉抽出一根竹签',
+    dareHint: '可连抽或暗插红签',
+    assetPath: assetUrl('assets/omikuji-shaker.webp'),
+    stageBgPath: assetUrl('assets/stage-omikuji-bg.webp'),
+    accentColor: '#e65a37',
+    isDiscretePhysical: true,
   },
   {
-    id: 'cups',
-    name: '命运清酒杯',
-    shortName: '酒杯',
-    stampKanji: '盃',
-    subtitle: '红漆八杯 · 逐杯揭盅',
-    tagline: '选杯玄学',
-    fateHint: '任选一杯揭盅',
-    dareHint: '敢不敢再贪一杯',
-    assetPath: assetUrl('assets/sake-cup.webp'),
-    stageBgPath: assetUrl('assets/stage-cups-bg.webp'),
-    accentColor: '#e66c37',
+    id: 'defuse',
+    name: '昭和拆弹线',
+    shortName: '剪线',
+    stampKanji: '断',
+    subtitle: '横划剪线 · 火花断落',
+    tagline: '划屏剪导线',
+    fateHint: '横划剪断一根导线',
+    dareHint: '安全后敢不敢连剪',
+    assetPath: assetUrl('assets/defuse-timer-box.webp'),
+    stageBgPath: assetUrl('assets/stage-defuse-bg.webp'),
+    accentColor: '#5ec4c8',
+    isDiscretePhysical: true,
+  },
+  {
+    id: 'bottle',
+    name: '高压清酒瓶',
+    shortName: '爆瓶',
+    stampKanji: '圧',
+    subtitle: '长按憋压 · 木塞滑出喷爆',
+    tagline: '按越久越爆',
+    fateHint: '点一下注入气压',
+    dareHint: '按住憋压 · 松手甩锅',
+    assetPath: assetUrl('assets/sake-bottle.webp'),
+    stageBgPath: assetUrl('assets/stage-bottle-bg.webp'),
+    accentColor: '#f29f38',
+    isDiscretePhysical: false,
   },
 ];
 
 export function computeAnticipationMs(probability: number): number {
   if (probability < 0.22) return 180;
-  if (probability < 0.45) return 320;
-  if (probability < 0.65) return 440;
-  return 540;
+  if (probability < 0.45) return 300;
+  if (probability < 0.65) return 400;
+  return 480;
 }
 
 export const MUTATIONS: Record<MutationId, MutationMeta> = {
@@ -201,12 +206,11 @@ export const BOTTLE_HOLD_CONFIG = {
 } as const;
 
 export const BOOM_LOCK_MS = 1000;
-export const CUPS_PER_TABLE = 8;
-
+export const REVOLVER_CHAMBERS = 6;
 export const DRINK_BASE_PRESETS = ['一口', '半杯', '满杯'] as const;
 export const PLAYER_COUNT_OPTIONS = [null, 2, 3, 4, 5, 6, 7, 8, 10] as const;
 export type PlayerCountOption = (typeof PLAYER_COUNT_OPTIONS)[number];
-export const STORAGE_KEY = 'izakaya_odds_state_v1';
+export const STORAGE_KEY = 'izakaya_odds_state_v2';
 
 export const RANDOM_HEAT_RANGES: Record<IntensityId, [number, number]> = {
   chill: [0.0, 0.14],

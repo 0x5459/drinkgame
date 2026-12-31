@@ -55,7 +55,7 @@ export function createEmptyReport(): TonightReport {
 }
 
 export const DEFAULT_APP_STATE: PersistedAppState = {
-  activeGame: 'bottle',
+  activeGame: 'revolver',
   mode: 'dare',
   intensity: 'standard',
   playerCount: null,
@@ -67,15 +67,22 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   report: createEmptyReport(),
 };
 
+const VALID_GAMES: GameId[] = ['revolver', 'bottle', 'omikuji', 'defuse'];
+
 export function loadAppState(): PersistedAppState {
   if (typeof window === 'undefined') return DEFAULT_APP_STATE;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_APP_STATE;
     const parsed = JSON.parse(raw) as Partial<PersistedAppState>;
+    const safeGame: GameId =
+      parsed.activeGame && VALID_GAMES.includes(parsed.activeGame)
+        ? parsed.activeGame
+        : DEFAULT_APP_STATE.activeGame;
     return {
       ...DEFAULT_APP_STATE,
       ...parsed,
+      activeGame: safeGame,
       report: {
         ...createEmptyReport(),
         ...(parsed.report ?? {}),
