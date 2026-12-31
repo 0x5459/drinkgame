@@ -1,0 +1,26 @@
+{
+  "name": "微醺临界 · Izakaya Odds",
+  "short_name": "微醺临界",
+  "description": "复古暖调居酒屋纯概率动态喝酒游戏盒，单屏放桌中间1秒开玩。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#160C08",
+  "theme_color": "#160C08",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
