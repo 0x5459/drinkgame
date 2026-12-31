@@ -5,17 +5,20 @@ import {
   type GameId,
   type IntensityId,
   type PlayMode,
+  type PlayerCountOption,
 } from '../config/gameConfig';
 
 interface FestivalLobbyProps {
   mode: PlayMode;
   intensity: IntensityId;
-  drinkBaseUnit: string;
+  playerCount: PlayerCountOption;
+  randomStartHeat: boolean;
   muted: boolean;
   totalBooms: number;
   onSelectGame: (gameId: GameId) => void;
   onChangeMode: (mode: PlayMode) => void;
   onChangeIntensity: (intensity: IntensityId) => void;
+  onToggleRandomHeat: () => void;
   onToggleMute: () => void;
   onOpenReport: () => void;
   onOpenSettings: () => void;
@@ -24,12 +27,14 @@ interface FestivalLobbyProps {
 export function FestivalLobby({
   mode,
   intensity,
-  drinkBaseUnit,
+  playerCount,
+  randomStartHeat,
   muted,
   totalBooms,
   onSelectGame,
   onChangeMode,
   onChangeIntensity,
+  onToggleRandomHeat,
   onToggleMute,
   onOpenReport,
   onOpenSettings,
@@ -110,10 +115,18 @@ export function FestivalLobby({
           ))}
           <button
             type="button"
-            className="intensity-chip unit-chip"
+            className={`intensity-chip equity-chip ${playerCount !== null ? 'lit' : ''}`}
             onClick={onOpenSettings}
           >
-            基准：{drinkBaseUnit}
+            {playerCount !== null ? `⚖️${playerCount}人` : '⚖️不限'}
+          </button>
+          <button
+            type="button"
+            className={`intensity-chip heat-chip ${randomStartHeat ? 'lit' : ''}`}
+            onClick={onToggleRandomHeat}
+            title="每局随机起手热度"
+          >
+            {randomStartHeat ? '🔥热锅' : '冷起'}
           </button>
         </div>
       </section>

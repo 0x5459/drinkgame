@@ -15,12 +15,15 @@ import {
   type GameId,
   type IntensityId,
   type PlayMode,
+  type PlayerCountOption,
 } from '../config/gameConfig';
 
 interface StampMenuDrawerProps {
   activeGame: GameId;
   mode: PlayMode;
   intensity: IntensityId;
+  playerCount: PlayerCountOption;
+  randomStartHeat: boolean;
   drinkBaseUnit: string;
   blindMode: boolean;
   dualView: boolean;
@@ -28,6 +31,7 @@ interface StampMenuDrawerProps {
   totalBooms: number;
   onSwitchGame: (id: GameId) => void;
   onChangeMode: (mode: PlayMode) => void;
+  onToggleRandomHeat: () => void;
   onToggleBlind: () => void;
   onToggleDual: () => void;
   onToggleMute: () => void;
@@ -41,6 +45,8 @@ export function StampMenuDrawer({
   activeGame,
   mode,
   intensity,
+  playerCount,
+  randomStartHeat,
   drinkBaseUnit,
   blindMode,
   dualView,
@@ -48,6 +54,7 @@ export function StampMenuDrawer({
   totalBooms,
   onSwitchGame,
   onChangeMode,
+  onToggleRandomHeat,
   onToggleBlind,
   onToggleDual,
   onToggleMute,
@@ -152,7 +159,17 @@ export function StampMenuDrawer({
 
             <button
               type="button"
+              className={`menu-toggle-tile ${randomStartHeat ? 'active' : ''}`}
+              onClick={onToggleRandomHeat}
+            >
+              <span>🔥</span>
+              <span>{randomStartHeat ? '热锅开局：开' : '热锅开局：关'}</span>
+            </button>
+
+            <button
+              type="button"
               className="menu-toggle-tile"
+              style={{ gridColumn: 'span 2', justifyContent: 'center' }}
               onClick={() => {
                 onResetRound();
                 onClose();
@@ -173,7 +190,11 @@ export function StampMenuDrawer({
           >
             <SlidersHorizontal size={17} />
             <span>
-              烈度与酒量：<strong>{INTENSITY_PROFILES[intensity].label}</strong> · {drinkBaseUnit}
+              公平与酒量：
+              <strong>
+                {playerCount !== null ? `${playerCount}人平权` : '不限人数'}
+              </strong>{' '}
+              · {INTENSITY_PROFILES[intensity].label} · {drinkBaseUnit}
             </span>
           </button>
 

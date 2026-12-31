@@ -22,7 +22,7 @@ function createSeededRng(seed: number) {
 
 describe('Dynamic Probability Engine — Unit & Edge Cases', () => {
   it('enforces soft pity cap so rounds never stall indefinitely', () => {
-    let state = createInitialRoundState('standard', 'fate');
+    let state = createInitialRoundState('standard', 'fate', { randomStartHeat: false });
     const alwaysSafe = () => 0.9999;
     for (let i = 0; i < 12; i++) {
       state = triggerAction(state, { allowMutation: false }, alwaysSafe).state;
@@ -32,7 +32,7 @@ describe('Dynamic Probability Engine — Unit & Edge Cases', () => {
   });
 
   it('supports Dare mode push-your-luck escalation and passTurn', () => {
-    let state = createInitialRoundState('standard', 'dare');
+    let state = createInitialRoundState('standard', 'dare', { randomStartHeat: false });
     const safeRng = () => 0.99;
 
     const first = triggerAction(state, { isGreed: false, allowMutation: false }, safeRng);
@@ -56,7 +56,7 @@ describe('Dynamic Probability Engine — Unit & Edge Cases', () => {
     const safeRng = () => 0.99;
     const boomRng = () => 0.0;
 
-    let state = createInitialRoundState('standard', 'dare');
+    let state = createInitialRoundState('standard', 'dare', { randomStartHeat: false });
     state = triggerAction(state, { isGreed: false, allowMutation: false }, safeRng).state;
     const res = triggerAction(state, { isGreed: true, allowMutation: false }, boomRng);
     expect(res.boomed).toBe(true);
@@ -66,7 +66,7 @@ describe('Dynamic Probability Engine — Unit & Edge Cases', () => {
 
   it('handles continuous bottle hold ticks safely and can explode mid-hold', () => {
     const safeRng = () => 0.99;
-    let state = createInitialRoundState('standard', 'dare');
+    let state = createInitialRoundState('standard', 'dare', { randomStartHeat: false });
     state = triggerAction(state, { isGreed: false, allowMutation: false }, safeRng).state;
     const prob0 = state.currentProbability;
 
@@ -103,7 +103,7 @@ describe('Monte Carlo 10,000-Round Balance Simulation', () => {
       let mutationTriggers = 0;
 
       for (let i = 0; i < RUNS; i++) {
-        let state = createInitialRoundState(intensity, 'fate');
+        let state = createInitialRoundState(intensity, 'fate', { randomStartHeat: false });
         let steps = 0;
         while (state.phase !== 'boom' && steps < 30) {
           const out = triggerAction(state, { isGreed: false }, rng);
@@ -127,6 +127,64 @@ describe('Monte Carlo 10,000-Round Balance Simulation', () => {
       expect(avgSteps).toBeGreaterThanOrEqual(minEtb);
       expect(avgSteps).toBeLessThanOrEqual(maxEtb);
       expect(maxSteps).toBeLessThanOrEqual(profile.pityStep + 6);
+    });
+  });
+
+  it('randomizes initial start heat in unlimited mode to remove seat-1 free pass', () => {
+    const rng = createSeededRng(777);
+    let minStart = 1;
+    let maxStart = 0;
+    let hotStarts = 0;
+    for (let i = 0; i < 1000; i++) {
+      const s = createInitialRoundState('standard', 'fate', {
+        playerCount: null,
+        randomStartHeat: true,
+        rng,
+      });
+      minStart = Math.min(minStart, s.currentProbability);
+      maxStart = Math.max(maxStart, s.currentProbability);
+      if (s.isHotStart) hotStarts += 1;
+    }
+    expect(maxStart - minStart).toBeGreaterThan(0.18);
+    expect(hotStarts).toBeGreaterThan(250);
+  });
+
+  ([2, 4, 6, 8] as const).forEach((N) => {
+    it(`proves strict 1/${N} per-seat mathematical fairness for ${N} players (with randomStartHeat ON!) across 20,000 rounds`, () => {
+      const EQUITY_RUNS = 20_000;
+      const rng = createSeededRng(9000 + N * 13);
+      const seatBooms = new Array<number>(N).fill(0);
+
+      for (let i = 0; i < EQUITY_RUNS; i++) {
+        let state = createInitialRoundState('standard', 'fate', {
+          playerCount: N,
+          randomStartHeat: true,
+          rng,
+        });
+        let turn = 0;
+        while (state.phase !== 'boom' && turn < 40) {
+          const out = triggerAction(state, { isGreed: false }, rng);
+          if (out.boomed) {
+            seatBooms[turn % N] += 1;
+          }
+          state = out.state;
+          turn += 1;
+        }
+        expect(state.phase).toBe('boom');
+      }
+
+      const expected = 1 / N;
+      const rates = seatBooms.map((c) => c / EQUITY_RUNS);
+      const maxSpread = Math.max(...rates) - Math.min(...rates);
+      console.log(
+        `[Equity Proof N=${N} + HotStart] expected=${(expected * 100).toFixed(2)}% | seats=[${rates
+          .map((r) => `${(r * 100).toFixed(2)}%`)
+          .join(', ')}] | maxSpread=${(maxSpread * 100).toFixed(2)}%`
+      );
+
+      for (const r of rates) {
+        expect(Math.abs(r - expected)).toBeLessThan(0.014);
+      }
     });
   });
 });

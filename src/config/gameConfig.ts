@@ -204,4 +204,12 @@ export const BOOM_LOCK_MS = 1000;
 export const CUPS_PER_TABLE = 8;
 
 export const DRINK_BASE_PRESETS = ['一口', '半杯', '满杯'] as const;
+export const PLAYER_COUNT_OPTIONS = [null, 2, 3, 4, 5, 6, 7, 8, 10] as const;
+export type PlayerCountOption = (typeof PLAYER_COUNT_OPTIONS)[number];
 export const STORAGE_KEY = 'izakaya_odds_state_v1';
+
+export const RANDOM_HEAT_RANGES: Record<IntensityId, [number, number]> = {
+  chill: [0.0, 0.14],
+  standard: [0.0, 0.24],
+  wild: [0.04, 0.3],
+};

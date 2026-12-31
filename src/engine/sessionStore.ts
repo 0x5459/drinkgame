@@ -4,6 +4,7 @@ import {
   type IntensityId,
   type MultiplierTier,
   type PlayMode,
+  type PlayerCountOption,
 } from '../config/gameConfig';
 
 export interface BoomHistoryEntry {
@@ -32,6 +33,8 @@ export interface PersistedAppState {
   activeGame: GameId;
   mode: PlayMode;
   intensity: IntensityId;
+  playerCount: PlayerCountOption;
+  randomStartHeat: boolean;
   blindMode: boolean;
   dualView: boolean;
   muted: boolean;
@@ -55,6 +58,8 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   activeGame: 'bottle',
   mode: 'dare',
   intensity: 'standard',
+  playerCount: null,
+  randomStartHeat: true,
   blindMode: false,
   dualView: false,
   muted: false,

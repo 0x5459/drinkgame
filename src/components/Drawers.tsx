@@ -3,23 +3,33 @@ import {
   DRINK_BASE_PRESETS,
   GAMES,
   INTENSITY_PROFILES,
+  PLAYER_COUNT_OPTIONS,
   type IntensityId,
+  type PlayerCountOption,
 } from '../config/gameConfig';
 import { formatDrinkPenalty } from '../engine/probabilityEngine';
 import type { TonightReport } from '../engine/sessionStore';
 
 interface SettingsDrawerProps {
   intensity: IntensityId;
+  playerCount: PlayerCountOption;
+  randomStartHeat: boolean;
   drinkBaseUnit: string;
   onSelectIntensity: (id: IntensityId) => void;
+  onSelectPlayerCount: (count: PlayerCountOption) => void;
+  onToggleRandomHeat: () => void;
   onChangeDrinkBase: (unit: string) => void;
   onClose: () => void;
 }
 
 export function SettingsDrawer({
   intensity,
+  playerCount,
+  randomStartHeat,
   drinkBaseUnit,
   onSelectIntensity,
+  onSelectPlayerCount,
+  onToggleRandomHeat,
   onChangeDrinkBase,
   onClose,
 }: SettingsDrawerProps) {
@@ -40,6 +50,48 @@ export function SettingsDrawer({
           <h3 className="drawer-title">酒桌烈度与酒量</h3>
           <button type="button" className="drawer-close" onClick={onClose} aria-label="关闭设置">
             <X size={18} />
+          </button>
+        </div>
+
+        <div className="section-block">
+          <div className="section-label">⚖️ 人数数学平权（每顺位 100% 均等）</div>
+          <div className="player-count-grid">
+            {PLAYER_COUNT_OPTIONS.map((opt) => (
+              <button
+                key={opt === null ? 'any' : opt}
+                type="button"
+                className={`player-pill ${playerCount === opt ? 'active' : ''}`}
+                onClick={() => onSelectPlayerCount(opt)}
+              >
+                {opt === null ? '不限' : `${opt}人`}
+              </button>
+            ))}
+          </div>
+          <div className="equity-note">
+            {playerCount !== null ? (
+              <>
+                ⚖️ <strong>{playerCount}人等权险率已激活</strong>：第 1~{playerCount} 顺位单局爆雷率严格均等{' '}
+                <strong>{(100 / playerCount).toFixed(1)}%</strong>
+              </>
+            ) : (
+              <>自由模式：随时加人离席，搭配「热锅开局」打破先手红利</>
+            )}
+          </div>
+
+          <button
+            type="button"
+            className={`heat-switch-row ${randomStartHeat ? 'active' : ''}`}
+            onClick={onToggleRandomHeat}
+          >
+            <div>
+              <div className="heat-switch-title">🔥 随机热锅开局</div>
+              <div className="heat-switch-sub">
+                {playerCount !== null
+                  ? '每局随机 1~2 圈节奏 · 依然严格保持 1/N 公平'
+                  : '每局在 5%~30% 随机起手 · 第 1 位也不再稳过'}
+              </div>
+            </div>
+            <span className="heat-switch-pill">{randomStartHeat ? '已开' : '已关'}</span>
           </button>
         </div>
 

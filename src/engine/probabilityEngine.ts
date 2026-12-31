@@ -3,11 +3,13 @@ import {
   INTENSITY_PROFILES,
   MUTATIONS,
   PROB_LIMITS,
+  RANDOM_HEAT_RANGES,
   type IntensityId,
   type MultiplierTier,
   type MutationId,
   type MutationMeta,
   type PlayMode,
+  type PlayerCountOption,
 } from '../config/gameConfig';
 
 export type RngFn = () => number;
@@ -26,6 +28,14 @@ export interface BoomResult {
 export interface RoundState {
   intensity: IntensityId;
   mode: PlayMode;
+  playerCount: PlayerCountOption;
+  randomStartHeat: boolean;
+  /** When playerCount !== null, exact cycle horizon M = c * N guaranteeing 1/N seat fairness */
+  equityHorizon: number | null;
+  /** Random initial probability boost when playerCount === null and randomStartHeat === true */
+  initialHeatOffset: number;
+  /** True when round started notably hot (for badge callout) */
+  isHotStart: boolean;
   step: number;
   turnActions: number;
   greedPressesInTurn: number;
@@ -82,24 +92,107 @@ export function computeMultiplierTier(
   return 1;
 }
 
+export function computeEquityHorizon(
+  playerCount: number,
+  intensity: IntensityId,
+  randomStartHeat: boolean,
+  rng: RngFn = Math.random
+): { horizon: number; isHotStart: boolean } {
+  // Choose integer multiples c * N so EVERY seat 1..N has exact 1/N boom probability
+  // even when c is randomized via the Law of Total Probability!
+  let cyclesOptions: number[];
+  if (intensity === 'wild') {
+    cyclesOptions = playerCount <= 2 ? [1, 2] : [1];
+  } else if (intensity === 'chill') {
+    cyclesOptions =
+      playerCount <= 3 ? [2, 3] : playerCount <= 6 ? [2, 2, 3] : [1, 2];
+  } else {
+    // standard
+    cyclesOptions = playerCount <= 3 ? [2, 3] : playerCount <= 5 ? [1, 2] : [1, 1, 2];
+  }
+
+  let cycles: number;
+  if (randomStartHeat && cyclesOptions.length > 1) {
+    cycles = cyclesOptions[Math.floor(rng() * cyclesOptions.length)];
+  } else {
+    // Deterministic balanced default when randomStartHeat is off
+    if (intensity === 'wild') cycles = playerCount <= 2 ? 2 : 1;
+    else if (intensity === 'chill') cycles = playerCount <= 3 ? 3 : 2;
+    else cycles = playerCount <= 5 ? 2 : 1;
+  }
+
+  const horizon = Math.max(2, cycles * playerCount);
+  const startProb = 1 / horizon;
+  return {
+    horizon,
+    isHotStart: randomStartHeat && startProb >= 0.16,
+  };
+}
+
 export function computeEffectiveProbability(
   intensity: IntensityId,
   step: number,
   greedAccumulated: number,
-  mutationDelta: number
+  mutationDelta: number,
+  equityHorizon: number | null = null,
+  initialHeatOffset = 0
 ): number {
+  if (equityHorizon !== null) {
+    const remaining = equityHorizon - step;
+    if (remaining <= 1) return 1.0;
+    const uniformHazard = 1 / remaining;
+    // In pure fate equity mode, greedAccumulated & mutationDelta are 0 -> exact 1/(M-k)
+    const raw = uniformHazard + greedAccumulated + mutationDelta;
+    return Math.max(PROB_LIMITS.min, Math.min(1.0, raw));
+  }
   const base = computeBaseCurve(intensity, step);
-  return clampProb(base + greedAccumulated + mutationDelta);
+  return clampProb(base + initialHeatOffset + greedAccumulated + mutationDelta);
 }
 
 export function createInitialRoundState(
   intensity: IntensityId = 'standard',
-  mode: PlayMode = 'dare'
+  mode: PlayMode = 'dare',
+  options: {
+    playerCount?: PlayerCountOption;
+    randomStartHeat?: boolean;
+    rng?: RngFn;
+  } = {}
 ): RoundState {
-  const currentProbability = computeEffectiveProbability(intensity, 0, 0, 0);
+  const playerCount = options.playerCount ?? null;
+  const randomStartHeat = options.randomStartHeat ?? true;
+  const rng = options.rng ?? Math.random;
+
+  let equityHorizon: number | null = null;
+  let initialHeatOffset = 0;
+  let isHotStart = false;
+
+  if (playerCount !== null) {
+    const eq = computeEquityHorizon(playerCount, intensity, randomStartHeat, rng);
+    equityHorizon = eq.horizon;
+    isHotStart = eq.isHotStart;
+  } else if (randomStartHeat) {
+    const [lo, hi] = RANDOM_HEAT_RANGES[intensity];
+    initialHeatOffset = +(lo + rng() * (hi - lo)).toFixed(3);
+    isHotStart = initialHeatOffset >= 0.13;
+  }
+
+  const currentProbability = computeEffectiveProbability(
+    intensity,
+    0,
+    0,
+    0,
+    equityHorizon,
+    initialHeatOffset
+  );
+
   return {
     intensity,
     mode,
+    playerCount,
+    randomStartHeat,
+    equityHorizon,
+    initialHeatOffset,
+    isHotStart,
     step: 0,
     turnActions: 0,
     greedPressesInTurn: 0,
@@ -122,18 +215,39 @@ export function createInitialRoundState(
 
 export function updateRoundSettings(
   state: RoundState,
-  patch: { intensity?: IntensityId; mode?: PlayMode }
+  patch: {
+    intensity?: IntensityId;
+    mode?: PlayMode;
+    playerCount?: PlayerCountOption;
+    randomStartHeat?: boolean;
+  }
 ): RoundState {
   const intensity = patch.intensity ?? state.intensity;
   const mode = patch.mode ?? state.mode;
-  if (state.phase === 'boom') {
-    return createInitialRoundState(intensity, mode);
+  const playerCount =
+    patch.playerCount !== undefined ? patch.playerCount : state.playerCount;
+  const randomStartHeat = patch.randomStartHeat ?? state.randomStartHeat;
+
+  // If playerCount or randomStartHeat changed, or round already boomed, start fresh clean round
+  const structuralChange =
+    playerCount !== state.playerCount ||
+    randomStartHeat !== state.randomStartHeat ||
+    (state.step === 0 && intensity !== state.intensity);
+
+  if (state.phase === 'boom' || structuralChange) {
+    return createInitialRoundState(intensity, mode, {
+      playerCount,
+      randomStartHeat,
+    });
   }
+
   const currentProbability = computeEffectiveProbability(
     intensity,
     state.step,
     state.greedAccumulated,
-    state.mutationDelta
+    state.mutationDelta,
+    state.equityHorizon,
+    state.initialHeatOffset
   );
   const multiplierTier = computeMultiplierTier(
     intensity,
@@ -146,6 +260,8 @@ export function updateRoundSettings(
     ...state,
     intensity,
     mode,
+    playerCount,
+    randomStartHeat,
     currentProbability,
     multiplierTier,
     phase,
@@ -198,11 +314,23 @@ function maybeRollMutation(
   currentProbBeforeMutation: number,
   alreadyAllCheers: boolean,
   cooldownUsed: boolean,
+  equityMode: boolean,
   rng: RngFn
 ): MutationId | null {
   if (nextStep < PROB_LIMITS.mutationMinStep) return null;
   const cfg = INTENSITY_PROFILES[intensity];
   if (rng() >= cfg.mutationChance) return null;
+
+  // In Equity Mode (playerCount !== null), ONLY roll probability-neutral mutations
+  // (double_pour without prob delta, all_cheers) so exact 1/N seat fairness holds strictly!
+  if (equityMode) {
+    const candidates: MutationId[] = ['double_pour'];
+    if (!alreadyAllCheers && currentProbBeforeMutation >= PROB_LIMITS.allCheersMinProb) {
+      candidates.push('all_cheers');
+    }
+    const pick = Math.floor(rng() * candidates.length);
+    return candidates[Math.min(pick, candidates.length - 1)];
+  }
 
   const candidates: MutationId[] = ['surge', 'double_pour'];
   if (!cooldownUsed && currentProbBeforeMutation >= PROB_LIMITS.cooldownMinProb) {
@@ -282,11 +410,14 @@ export function triggerAction(
   let nextCooldownUsed = state.cooldownUsedInRound;
   let triggeredMutation: MutationMeta | null = null;
 
+  const isEquity = state.equityHorizon !== null;
   const baseNextProb = computeEffectiveProbability(
     state.intensity,
     nextStep,
     nextGreedAccum,
-    0
+    0,
+    state.equityHorizon,
+    state.initialHeatOffset
   );
 
   if (allowMutation) {
@@ -296,6 +427,7 @@ export function triggerAction(
       baseNextProb,
       state.allCheersActive,
       state.cooldownUsedInRound,
+      isEquity,
       rng
     );
     if (rolledMutation) {
@@ -313,7 +445,7 @@ export function triggerAction(
           break;
         case 'double_pour':
           nextBonusLevels += 1;
-          nextMutationDelta = PROB_LIMITS.doublePourDelta;
+          nextMutationDelta = isEquity ? 0 : PROB_LIMITS.doublePourDelta;
           break;
         case 'all_cheers':
           nextAllCheers = true;
@@ -327,10 +459,12 @@ export function triggerAction(
     state.intensity,
     nextStep,
     nextGreedAccum,
-    nextMutationDelta
+    nextMutationDelta,
+    state.equityHorizon,
+    state.initialHeatOffset
   );
-  // Hard total-streak pity cap so even with a cooldown, a round never drags out
-  if (nextSafeStreak >= cfg.pityStep + 2) {
+  // Hard total-streak pity cap for non-equity mode
+  if (!isEquity && nextSafeStreak >= cfg.pityStep + 2) {
     nextProbability = Math.max(nextProbability, PROB_LIMITS.pityFloor);
   }
   const nextMultiplierTier = computeMultiplierTier(
@@ -429,7 +563,9 @@ export function triggerBottleHoldTick(
     state.intensity,
     state.step,
     nextGreedAccum,
-    state.mutationDelta
+    state.mutationDelta,
+    state.equityHorizon,
+    state.initialHeatOffset
   );
   const nextMultiplierTier = computeMultiplierTier(
     state.intensity,

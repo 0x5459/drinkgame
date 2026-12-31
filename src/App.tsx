@@ -7,6 +7,7 @@ import {
   type GameId,
   type IntensityId,
   type PlayMode,
+  type PlayerCountOption,
 } from './config/gameConfig';
 import { audioHaptics } from './engine/audioHaptics';
 import {
@@ -45,7 +46,10 @@ export function App() {
   const [prefs, setPrefs] = useState<PersistedAppState>(() => loadAppState());
   const [view, setView] = useState<'lobby' | 'play'>('lobby');
   const [round, setRound] = useState<RoundState>(() =>
-    createInitialRoundState(prefs.intensity, prefs.mode)
+    createInitialRoundState(prefs.intensity, prefs.mode, {
+      playerCount: prefs.playerCount,
+      randomStartHeat: prefs.randomStartHeat,
+    })
   );
   const [roundSerial, setRoundSerial] = useState(1);
   const [isResolving, setIsResolving] = useState(false);
@@ -267,35 +271,58 @@ export function App() {
   }, [flashCallout, isResolving]);
 
   const resetCurrentRound = useCallback(
-    (overrideIntensity?: IntensityId, overrideMode?: PlayMode) => {
+    (overrides?: {
+      intensity?: IntensityId;
+      mode?: PlayMode;
+      playerCount?: PlayerCountOption;
+      randomStartHeat?: boolean;
+      announceHot?: boolean;
+    }) => {
       if (suspenseTimerRef.current !== null) {
         window.clearTimeout(suspenseTimerRef.current);
         suspenseTimerRef.current = null;
       }
       setIsResolving(false);
-      setRound(
-        createInitialRoundState(
-          overrideIntensity ?? prefs.intensity,
-          overrideMode ?? prefs.mode
-        )
+      const next = createInitialRoundState(
+        overrides?.intensity ?? prefs.intensity,
+        overrides?.mode ?? prefs.mode,
+        {
+          playerCount:
+            overrides?.playerCount !== undefined
+              ? overrides.playerCount
+              : prefs.playerCount,
+          randomStartHeat: overrides?.randomStartHeat ?? prefs.randomStartHeat,
+        }
       );
+      setRound(next);
       setRoundSerial((s) => s + 1);
-      setCallout(null);
+      if (overrides?.announceHot && next.isHotStart) {
+        flashCallout(
+          '热锅开局!!',
+          'greed',
+          prefs.blindMode
+            ? '盲压高温起手!!'
+            : `起手即 ${Math.round(next.currentProbability * 100)}%!!`,
+          950
+        );
+      } else {
+        setCallout(null);
+      }
     },
-    [prefs.intensity, prefs.mode]
+    [flashCallout, prefs.blindMode, prefs.intensity, prefs.mode, prefs.playerCount, prefs.randomStartHeat]
   );
 
   const handleEnterGame = (gameId: GameId) => {
     audioHaptics.playPassTurn();
     setPrefs((prev) => ({ ...prev, activeGame: gameId }));
     setView('play');
-    resetCurrentRound();
+    resetCurrentRound({ announceHot: true });
   };
 
   const handleSwitchGameInPlay = (gameId: GameId) => {
     audioHaptics.playPassTurn();
     setPrefs((prev) => ({ ...prev, activeGame: gameId }));
-    resetCurrentRound();
+    resetCurrentRound({ announceHot: true });
   };
 
   const handleChangeMode = (mode: PlayMode) => {
@@ -308,6 +335,19 @@ export function App() {
     audioHaptics.playPassTurn();
     setPrefs((prev) => ({ ...prev, intensity }));
     setRound((prev) => updateRoundSettings(prev, { intensity }));
+  };
+
+  const handleChangePlayerCount = (playerCount: PlayerCountOption) => {
+    audioHaptics.playPassTurn();
+    setPrefs((prev) => ({ ...prev, playerCount }));
+    setRound((prev) => updateRoundSettings(prev, { playerCount }));
+  };
+
+  const handleToggleRandomHeat = () => {
+    audioHaptics.playPassTurn();
+    const nextVal = !prefs.randomStartHeat;
+    setPrefs((prev) => ({ ...prev, randomStartHeat: nextVal }));
+    setRound((prev) => updateRoundSettings(prev, { randomStartHeat: nextVal }));
   };
 
   const activeGameMeta = GAMES.find((g) => g.id === prefs.activeGame) ?? GAMES[0];
@@ -346,12 +386,14 @@ export function App() {
           <FestivalLobby
             mode={prefs.mode}
             intensity={prefs.intensity}
-            drinkBaseUnit={prefs.drinkBaseUnit}
+            playerCount={prefs.playerCount}
+            randomStartHeat={prefs.randomStartHeat}
             muted={prefs.muted}
             totalBooms={prefs.report.totalBooms}
             onSelectGame={handleEnterGame}
             onChangeMode={handleChangeMode}
             onChangeIntensity={handleChangeIntensity}
+            onToggleRandomHeat={handleToggleRandomHeat}
             onToggleMute={() => setPrefs((p) => ({ ...p, muted: !p.muted }))}
             onOpenReport={() => setOpenDrawer('report')}
             onOpenSettings={() => setOpenDrawer('settings')}
@@ -422,7 +464,15 @@ export function App() {
               <div className={`prob-arcade-wrap ${danger} ${heatLevel === 2 ? 'fever-shake' : ''}`}>
                 <span className="prob-arcade-num">{pctDisplay}</span>
                 <span className="prob-arcade-tag">
-                  {prefs.blindMode ? '盲压危机' : `第 ${round.step + 1} 击爆率`}
+                  {prefs.blindMode
+                    ? round.playerCount !== null
+                      ? `⚖️${round.playerCount}人平权 · 盲压`
+                      : '盲压危机'
+                    : round.playerCount !== null
+                      ? `⚖️${round.playerCount}人平权 · 第${round.step + 1}击`
+                      : round.step === 0 && round.isHotStart
+                        ? '🔥热锅开局 · 第1击'
+                        : `第 ${round.step + 1} 击爆率`}
                 </span>
               </div>
 
@@ -504,9 +554,10 @@ export function App() {
           <BoomModal
             boom={round.lastBoom}
             drinkBaseUnit={prefs.drinkBaseUnit}
+            playerCount={prefs.playerCount}
             onNextRound={() => {
               audioHaptics.playPassTurn();
-              resetCurrentRound();
+              resetCurrentRound({ announceHot: true });
             }}
           />
         )}
@@ -517,6 +568,8 @@ export function App() {
             activeGame={prefs.activeGame}
             mode={prefs.mode}
             intensity={prefs.intensity}
+            playerCount={prefs.playerCount}
+            randomStartHeat={prefs.randomStartHeat}
             drinkBaseUnit={prefs.drinkBaseUnit}
             blindMode={prefs.blindMode}
             dualView={prefs.dualView}
@@ -524,6 +577,7 @@ export function App() {
             totalBooms={prefs.report.totalBooms}
             onSwitchGame={handleSwitchGameInPlay}
             onChangeMode={handleChangeMode}
+            onToggleRandomHeat={handleToggleRandomHeat}
             onToggleBlind={() => {
               audioHaptics.playPassTurn();
               setPrefs((p) => ({ ...p, blindMode: !p.blindMode }));
@@ -537,7 +591,7 @@ export function App() {
             onOpenSettings={() => setOpenDrawer('settings')}
             onResetRound={() => {
               audioHaptics.playPassTurn();
-              resetCurrentRound();
+              resetCurrentRound({ announceHot: true });
             }}
             onClose={() => setOpenDrawer('none')}
           />
@@ -547,8 +601,12 @@ export function App() {
         {openDrawer === 'settings' && (
           <SettingsDrawer
             intensity={prefs.intensity}
+            playerCount={prefs.playerCount}
+            randomStartHeat={prefs.randomStartHeat}
             drinkBaseUnit={prefs.drinkBaseUnit}
             onSelectIntensity={handleChangeIntensity}
+            onSelectPlayerCount={handleChangePlayerCount}
+            onToggleRandomHeat={handleToggleRandomHeat}
             onChangeDrinkBase={(unit) =>
               setPrefs((prev) => ({ ...prev, drinkBaseUnit: unit }))
             }

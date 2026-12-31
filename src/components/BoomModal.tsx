@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react';
-import { BOOM_LOCK_MS, assetUrl } from '../config/gameConfig';
+import { BOOM_LOCK_MS, assetUrl, type PlayerCountOption } from '../config/gameConfig';
 import { formatDrinkPenalty, type BoomResult } from '../engine/probabilityEngine';
 
 interface BoomModalProps {
   boom: BoomResult;
   drinkBaseUnit: string;
+  playerCount: PlayerCountOption;
   onNextRound: () => void;
 }
 
-export function BoomModal({ boom, drinkBaseUnit, onNextRound }: BoomModalProps) {
+export function BoomModal({ boom, drinkBaseUnit, playerCount, onNextRound }: BoomModalProps) {
   const [remainingMs, setRemainingMs] = useState(BOOM_LOCK_MS);
 
   useEffect(() => {
@@ -60,6 +61,12 @@ export function BoomModal({ boom, drinkBaseUnit, onNextRound }: BoomModalProps) 
           <span>
             判定 <strong>{boom.wasGreedSelfBoom ? '贪心自爆' : '天命命中'}</strong>
           </span>
+        </div>
+
+        <div className="boom-relay-tip">
+          {playerCount !== null
+            ? `⚖️ ${playerCount}人数学平权 · 下局由中招者下家先手`
+            : '🍶 公平接力 · 下局请由中招者下家先手'}
         </div>
 
         <button

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'izakaya-odds-v3';
+const CACHE_NAME = 'izakaya-odds-v4';
 const STATIC_ASSETS = [
   './',
   './index.html',
